@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     asr_device: str = "cuda"
     asr_language: str = ""
 
+    embedding_model_name: str = "BAAI/bge-m3"
+    embedding_model_path: str = ""
+    embedding_device: str = "cuda"
+    embedding_max_length: int = 512
+    embedding_dim: int = 1024
+
+    milvus_collection_chunks: str = "kb_chunks"
+    retrieval_top_k: int = 5
+    milvus_search_ef: int = 64
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
