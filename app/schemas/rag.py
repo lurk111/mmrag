@@ -1,0 +1,33 @@
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class RagContextRequest(BaseModel):
+    query: str = Field(..., min_length=1)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class CitationItem(BaseModel):
+    rank: int
+    chunk_id: str
+    asset_id: str
+    asset_type: str
+    source_kind: str
+    source_ref_id: Optional[str] = None
+    page_no: Optional[int] = None
+    start_sec: Optional[float] = None
+    end_sec: Optional[float] = None
+    bucket_name: Optional[str] = None
+    object_key: Optional[str] = None
+    score: float
+    text: str
+
+
+class RagContextResponse(BaseModel):
+    query: str
+    top_k: int
+    citations: list[CitationItem]
+    context: str
+    system_prompt: str
+    user_prompt: str
