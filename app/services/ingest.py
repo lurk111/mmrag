@@ -10,6 +10,7 @@ from app.models.ingest_job import IngestJob
 from app.services.processors.audio_processor import process_audio
 from app.services.processors.image_processor import process_image
 from app.services.processors.pdf_processor import process_pdf
+from app.services.processors.video_processor import process_video
 
 
 def _clear_old_results(asset_id: str, db: Session):
@@ -53,6 +54,8 @@ def run_ingest(asset_id: str, db: Session) -> dict:
             result = process_image(asset, db)
         elif asset.asset_type == "audio":
             result = process_audio(asset, db)
+        elif asset.asset_type == "video":
+            result = process_video(asset, db)
         else:
             raise ValueError(f"asset_type '{asset.asset_type}' is not supported in current stage")
 
