@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     text_chunk_size: int = 500
     text_chunk_overlap: int = 100
 
+    asr_model_size: str = "small"
+    asr_device: str = "cuda"
+    asr_language: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

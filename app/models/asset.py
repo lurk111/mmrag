@@ -22,10 +22,7 @@ class Asset(Base):
     original_filename: Mapped[str] = mapped_column(String(512), nullable=False)
     content_type: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
-    # pdf / image / video / audio / other
     asset_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
-
-    # tech_doc / manual / poster / screenshot / demo_video ...
     source_category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
 
     bucket_name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -33,9 +30,7 @@ class Asset(Base):
 
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
 
-    # uploaded / pending_ingest / processing / processed / failed
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="uploaded", index=True)
-
     parse_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
@@ -61,6 +56,11 @@ class Asset(Base):
     )
 
     chunks: Mapped[list["Chunk"]] = relationship(
+        back_populates="asset",
+        cascade="all, delete-orphan",
+    )
+
+    segments: Mapped[list["AssetSegment"]] = relationship(
         back_populates="asset",
         cascade="all, delete-orphan",
     )

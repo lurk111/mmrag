@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.asset import Asset
 from app.models.asset_page import AssetPage
+from app.models.asset_segment import AssetSegment
 from app.models.chunk import Chunk
 from app.models.ingest_job import IngestJob
 from app.schemas.asset import AssetRead
@@ -132,6 +133,39 @@ def list_asset_pages(asset_id: str, db: Session = Depends(get_db)):
     }
 
 
+@router.get("/assets/{asset_id}/segments")
+def list_asset_segments(asset_id: str, db: Session = Depends(get_db)):
+    asset = db.get(Asset, asset_id)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+
+    rows = (
+        db.query(AssetSegment)
+        .filter(AssetSegment.asset_id == asset_id)
+        .order_by(AssetSegment.seq_no.asc())
+        .all()
+    )
+
+    return {
+        "count": len(rows),
+        "items": [
+            {
+                "id": r.id,
+                "segment_kind": r.segment_kind,
+                "seq_no": r.seq_no,
+                "start_sec": r.start_sec,
+                "end_sec": r.end_sec,
+                "bucket_name": r.bucket_name,
+                "object_key": r.object_key,
+                "transcript_text": r.transcript_text,
+                "ocr_text": r.ocr_text,
+                "created_at": r.created_at,
+            }
+            for r in rows
+        ],
+    }
+
+
 @router.get("/assets/{asset_id}/chunks")
 def list_asset_chunks(
     asset_id: str,
@@ -145,7 +179,11 @@ def list_asset_chunks(
     rows = (
         db.query(Chunk)
         .filter(Chunk.asset_id == asset_id)
-        .order_by(Chunk.page_no.asc().nulls_last(), Chunk.seq_no.asc())
+        .order_by(
+            Chunk.page_no.asc().nulls_last(),
+            Chunk.start_sec.asc().nulls_last(),
+            Chunk.seq_no.asc(),
+        )
         .limit(limit)
         .all()
     )
