@@ -1,0 +1,73 @@
+{
+  "total": 8,
+  "hit@1": 1.0,
+  "hit@3": 1.0,
+  "hit@5": 1.0,
+  "mrr": 1.0,
+  "details": [
+    {
+      "id": "ret_001",
+      "query": "这个产品支持哪些输入接口？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "MMRAG Product Manual\nProduct: Camera X1\nInput Ports: HDMI 2.1, USB-C\nRelease Date: 2025-08-22",
+      "top_hit_asset_type": "pdf",
+      "top_hit_source_kind": "pdf_page"
+    },
+    {
+      "id": "ret_002",
+      "query": "活动地点在哪里？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "MMRAG DEMOPOSTER\nProduct: Camera X1\nDate: 2025-08-22\nPlace: Nanjing",
+      "top_hit_asset_type": "image",
+      "top_hit_source_kind": "image_ocr"
+    },
+    {
+      "id": "ret_003",
+      "query": "音频里说正在测试什么？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "Hello, this is MMRAG. We are testing the audio speech recognition pipeline on the GPU server.",
+      "top_hit_asset_type": "audio",
+      "top_hit_source_kind": "audio_segment"
+    },
+    {
+      "id": "ret_004",
+      "query": "这个产品的发布日期是什么？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "MMRAG Product Manual\nProduct: Camera X1\nInput Ports: HDMI 2.1, USB-C\nRelease Date: 2025-08-22",
+      "top_hit_asset_type": "pdf",
+      "top_hit_source_kind": "pdf_page"
+    },
+    {
+      "id": "ret_005",
+      "query": "保修期多长？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "Page 2\nWarranty: 12 months\nSupport: support@example.com",
+      "top_hit_asset_type": "pdf",
+      "top_hit_source_kind": "pdf_page"
+    },
+    {
+      "id": "ret_006",
+      "query": "视频里展示的是哪个产品？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "Hello, this is MMRAG. We are testing the audio speech recognition pipeline on the GPU server.\nMMRAGDEMOPOSTER\nProduct: Camera X1\nDate: 2025-08-22\nPlace: Nanjing",
+      "top_hit_asset_type": "video",
+      "top_hit_source_kind": "video_segment"
+    },
+    {
+      "id": "ret_007",
+      "query": "海报里写的地点是什么？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "MMRAG DEMOPOSTER\nProduct: Camera X1\nDate: 2025-08-22\nPlace: Nanjing",
+      "top_hit_asset_type": "image",
+      "top_hit_source_kind": "image_ocr"
+    },
+    {
+      "id": "ret_008",
+      "query": "手册中提到哪些接口？",
+      "first_relevant_rank": 1,
+      "top_hit_text": "MMRAG Product Manual\nProduct: Camera X1\nInput Ports: HDMI 2.1, USB-C\nRelease Date: 2025-08-22",
+      "top_hit_asset_type": "pdf",
+      "top_hit_source_kind": "pdf_page"
+    }
+  ]
+}
