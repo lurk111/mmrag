@@ -1,0 +1,30 @@
+/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/transformers/utils/hub.py:105: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Loaded train dataset: 10 samples
+Loaded eval dataset: 1 samples
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  5.17it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  7.89it/s]
+/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/torch/utils/checkpoint.py:61: UserWarning: None of the inputs have requires_grad=True. Gradients will be None
+  warnings.warn(
+trainable params: 18,576,384 || all params: 3,773,199,360 || trainable%: 0.4923
+{"step": 1, "loss": 0.651644, "avg_loss": 0.651644}
+{"step": 2, "loss": 0.450134, "avg_loss": 0.550889}
+{"step": 3, "loss": 0.422449, "avg_loss": 0.508076}
+{"step": 4, "loss": 0.459062, "avg_loss": 0.495822}
+{"step": 5, "loss": 0.410751, "avg_loss": 0.478808}
+{"step": 6, "loss": 0.727928, "avg_loss": 0.520328}
+{"step": 7, "loss": 0.478416, "avg_loss": 0.51434}
+{"step": 8, "loss": 0.410333, "avg_loss": 0.50134}
+{"step": 9, "loss": 0.645224, "avg_loss": 0.517327}
+{"step": 10, "loss": 0.372554, "avg_loss": 0.502849}
+{"step": 11, "loss": 0.58541, "avg_loss": 0.510355}
+{"step": 12, "loss": 0.435698, "avg_loss": 0.504133}
+{"step": 13, "loss": 0.405125, "avg_loss": 0.496517}
+{"step": 14, "loss": 0.424374, "avg_loss": 0.491364}
+{"step": 15, "loss": 0.380311, "avg_loss": 0.483961}
+{"step": 16, "loss": 0.682276, "avg_loss": 0.496355}
+{"step": 17, "loss": 0.460861, "avg_loss": 0.494268}
+{"step": 18, "loss": 0.388796, "avg_loss": 0.488408}
+{"step": 19, "loss": 0.621649, "avg_loss": 0.495421}
+{"step": 20, "loss": 0.348208, "avg_loss": 0.48806}
+{"final_eval_loss": 0.435022}
+DPO smoke training finished. Output saved to: outputs/dpo/qwen2.5-vl-3b-lora-dpo-v1

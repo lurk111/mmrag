@@ -1,0 +1,62 @@
+{
+  "total": 6,
+  "pass_rate": 1.0,
+  "citation_pass_rate": 1.0,
+  "avg_keyword_recall": 1.0,
+  "details": [
+    {
+      "id": "rag_001",
+      "query": "这个产品支持哪些输入接口？",
+      "answer": "这个产品支持的输入接口包括 HDMI 2.1 和 USB-C。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    },
+    {
+      "id": "rag_002",
+      "query": "活动地点在哪里？",
+      "answer": "活动地点在南京。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    },
+    {
+      "id": "rag_003",
+      "query": "音频里说正在测试什么？",
+      "answer": "音频里说正在测试音频语音识别管道。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    },
+    {
+      "id": "rag_004",
+      "query": "这个产品的发布日期是什么？",
+      "answer": "这个产品的发布日期是2025年8月22日。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    },
+    {
+      "id": "rag_005",
+      "query": "保修期多长？",
+      "answer": "保修期为12个月。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    },
+    {
+      "id": "rag_006",
+      "query": "这个产品支持雷电接口吗？",
+      "answer": "根据当前检索结果无法确认。[1]",
+      "keyword_recall": 1.0,
+      "citation_ok": true,
+      "refusal_ok": true,
+      "pass": true
+    }
+  ]
+}
