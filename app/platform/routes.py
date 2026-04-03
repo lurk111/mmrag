@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.asset import Asset
 from app.models.chunk import Chunk
+from app.models.ingest_job import IngestJob
 from app.models.knowledge_base import KnowledgeBase
 from app.services.health import run_health_checks
 from app.services.indexing import index_chunks
@@ -17,6 +18,7 @@ from app.services.ingest import run_ingest
 from app.services.rag import build_rag_context
 from app.services.rag_answer import ask_with_rag
 from app.services.retrieval import retrieve
+from app.services.runtime_config import get_active_model, get_model_cards, set_active_model
 from app.services.storage import build_object_key, guess_asset_type, upload_bytes
 
 router = APIRouter(tags=["platform"])
@@ -24,11 +26,37 @@ router = APIRouter(tags=["platform"])
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-DEFAULT_KB_ID = "00000000-0000-0000-0000-000000000001"
-
 
 def pretty_json(data) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def get_kb_metrics(db: Session, kb_id: str):
+    asset_count = db.query(Asset).filter(Asset.kb_id == kb_id).count()
+    processed_count = db.query(Asset).filter(Asset.kb_id == kb_id, Asset.status == "processed").count()
+    chunk_count = (
+        db.query(Chunk)
+        .join(Asset, Chunk.asset_id == Asset.id)
+        .filter(Asset.kb_id == kb_id)
+        .count()
+    )
+    return {
+        "asset_count": asset_count,
+        "processed_count": processed_count,
+        "chunk_count": chunk_count,
+    }
+
+
+def build_kb_cards(db: Session):
+    kbs = db.query(KnowledgeBase).order_by(KnowledgeBase.created_at.asc()).all()
+    cards = []
+    for kb in kbs:
+        metrics = get_kb_metrics(db, kb.id)
+        cards.append({
+            "kb": kb,
+            **metrics,
+        })
+    return cards
 
 
 def render_kb_detail(
@@ -52,7 +80,8 @@ def render_kb_detail(
                 "ask_result_json": "",
                 "message": "",
                 "error": f"知识库不存在: {kb_id}",
-                "active_model_url": settings.qwen_infer_url,
+                "active_model": get_active_model(),
+                "kb_metrics": {"asset_count": 0, "processed_count": 0, "chunk_count": 0},
             },
             status_code=404,
         )
@@ -68,13 +97,16 @@ def render_kb_detail(
         "kb_detail.html",
         {
             "request": request,
+            "page_title": f"知识库 · {kb.name}",
+            "page_subtitle": "上传资产、处理文件、检索调试、RAG 问答",
             "kb": kb,
             "assets": assets,
+            "kb_metrics": get_kb_metrics(db, kb_id),
             "search_result_json": pretty_json(search_result) if search_result else "",
             "ask_result_json": pretty_json(ask_result) if ask_result else "",
             "message": message,
             "error": error,
-            "active_model_url": settings.qwen_infer_url,
+            "active_model": get_active_model(),
         },
     )
 
@@ -82,7 +114,8 @@ def render_kb_detail(
 @router.get("/platform", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)):
     health = run_health_checks()
-    kbs = db.query(KnowledgeBase).order_by(KnowledgeBase.created_at.asc()).all()
+    active_model = get_active_model()
+    model_cards = get_model_cards()
 
     kb_count = db.query(KnowledgeBase).count()
     asset_count = db.query(Asset).count()
@@ -92,13 +125,15 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         "dashboard.html",
         {
             "request": request,
+            "page_title": "企业知识库平台 Dashboard",
+            "page_subtitle": "多知识库、多模型、多模态 RAG 平台",
             "health": health,
-            "kbs": kbs,
+            "model_cards": model_cards,
+            "kb_cards": build_kb_cards(db),
             "kb_count": kb_count,
             "asset_count": asset_count,
             "chunk_count": chunk_count,
-            "default_kb_id": DEFAULT_KB_ID,
-            "active_model_url": settings.qwen_infer_url,
+            "active_model": active_model,
         },
     )
 
@@ -122,6 +157,62 @@ def create_kb(
         db.commit()
 
     return RedirectResponse(url="/platform", status_code=303)
+
+
+@router.get("/platform/models", response_class=HTMLResponse)
+def models_page(request: Request):
+    return templates.TemplateResponse(
+        "models.html",
+        {
+            "request": request,
+            "page_title": "模型中心",
+            "page_subtitle": "查看模型健康状态并切换当前平台问答模型",
+            "model_cards": get_model_cards(),
+            "active_model": get_active_model(),
+        },
+    )
+
+
+@router.post("/platform/models/activate")
+def activate_model_page(model_key: str = Form(...)):
+    set_active_model(model_key)
+    return RedirectResponse(url="/platform/models", status_code=303)
+
+
+@router.get("/platform/tasks", response_class=HTMLResponse)
+def tasks_page(request: Request, db: Session = Depends(get_db)):
+    recent_assets_rows = (
+        db.query(Asset, KnowledgeBase)
+        .join(KnowledgeBase, Asset.kb_id == KnowledgeBase.id)
+        .order_by(Asset.created_at.desc())
+        .limit(30)
+        .all()
+    )
+
+    recent_assets = [{"asset": a, "kb": kb} for a, kb in recent_assets_rows]
+
+    recent_jobs_rows = (
+        db.query(IngestJob, Asset, KnowledgeBase)
+        .join(Asset, IngestJob.asset_id == Asset.id)
+        .join(KnowledgeBase, Asset.kb_id == KnowledgeBase.id)
+        .order_by(IngestJob.created_at.desc())
+        .limit(30)
+        .all()
+    )
+
+    recent_jobs = [{"job": j, "asset": a, "kb": kb} for j, a, kb in recent_jobs_rows]
+
+    return templates.TemplateResponse(
+        "tasks.html",
+        {
+            "request": request,
+            "page_title": "任务中心",
+            "page_subtitle": "查看最近资产与处理任务状态",
+            "recent_assets": recent_assets,
+            "recent_jobs": recent_jobs,
+            "active_model": get_active_model(),
+        },
+    )
 
 
 @router.get("/platform/kbs/{kb_id}", response_class=HTMLResponse)

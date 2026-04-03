@@ -1,85 +1,148 @@
 {% extends "base.html" %}
 {% block content %}
-<h2 class="mb-4">企业知识库平台 Dashboard</h2>
 
 <div class="row g-3 mb-4">
   <div class="col-md-3">
-    <div class="card card-shadow p-3">
-      <div class="small-muted">知识库数量</div>
-      <div class="fs-3 fw-bold">{{ kb_count }}</div>
+    <div class="card-clean metric-card">
+      <div class="metric-label">知识库数量</div>
+      <div class="metric-value">{{ kb_count }}</div>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="card card-shadow p-3">
-      <div class="small-muted">资产数量</div>
-      <div class="fs-3 fw-bold">{{ asset_count }}</div>
+    <div class="card-clean metric-card">
+      <div class="metric-label">资产数量</div>
+      <div class="metric-value">{{ asset_count }}</div>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="card card-shadow p-3">
-      <div class="small-muted">Chunk 数量</div>
-      <div class="fs-3 fw-bold">{{ chunk_count }}</div>
+    <div class="card-clean metric-card">
+      <div class="metric-label">Chunk 数量</div>
+      <div class="metric-value">{{ chunk_count }}</div>
     </div>
   </div>
   <div class="col-md-3">
-    <div class="card card-shadow p-3">
-      <div class="small-muted">当前问答模型</div>
-      <div class="fw-bold">{{ active_model_url }}</div>
+    <div class="card-clean metric-card">
+      <div class="metric-label">当前默认模型</div>
+      <div class="metric-value" style="font-size:18px;">{{ active_model.label }}</div>
+      <div class="code-muted mt-2">{{ active_model.url }}</div>
     </div>
   </div>
 </div>
 
-<div class="card card-shadow p-4 mb-4">
-  <h5 class="mb-3">系统健康状态</h5>
-  <pre>{{ health | tojson(indent=2) }}</pre>
-</div>
-
-<div class="card card-shadow p-4 mb-4">
-  <h5 class="mb-3">创建知识库</h5>
-  <form method="post" action="/platform/kbs">
-    <div class="row g-3">
-      <div class="col-md-4">
-        <label class="form-label">知识库名称</label>
-        <input class="form-control" name="name" placeholder="例如：manual-kb" required />
+<div class="row g-4 mb-4">
+  <div class="col-md-7">
+    <div class="card-clean p-4">
+      <div class="section-title">系统健康状态</div>
+      <div class="row g-3 mb-3">
+        {% for key, svc in health.services.items() %}
+        <div class="col-md-6">
+          <div class="card-clean p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong>{{ key }}</strong>
+              {% if svc.ok %}
+                <span class="badge-ok">正常</span>
+              {% else %}
+                <span class="badge-down">异常</span>
+              {% endif %}
+            </div>
+            <div class="small text-muted mt-2">{{ svc.detail }}</div>
+          </div>
+        </div>
+        {% endfor %}
       </div>
-      <div class="col-md-6">
-        <label class="form-label">描述</label>
-        <input class="form-control" name="description" placeholder="例如：产品手册知识库" />
-      </div>
-      <div class="col-md-2 d-flex align-items-end">
-        <button class="btn btn-primary w-100" type="submit">创建</button>
-      </div>
+      <pre class="pretty-box">{{ health | tojson(indent=2) }}</pre>
     </div>
-  </form>
-</div>
+  </div>
 
-<div class="card card-shadow p-4">
-  <h5 class="mb-3">知识库列表</h5>
-  <table class="table table-striped align-middle">
-    <thead>
-      <tr>
-        <th>名称</th>
-        <th>描述</th>
-        <th>默认</th>
-        <th>状态</th>
-        <th>创建时间</th>
-        <th>操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for kb in kbs %}
-      <tr>
-        <td>{{ kb.name }}</td>
-        <td>{{ kb.description }}</td>
-        <td>{{ "是" if kb.is_default else "否" }}</td>
-        <td>{{ kb.status }}</td>
-        <td>{{ kb.created_at }}</td>
-        <td>
-          <a class="btn btn-sm btn-outline-primary" href="/platform/kbs/{{ kb.id }}">进入</a>
-        </td>
-      </tr>
+  <div class="col-md-5">
+    <div class="card-clean p-4 mb-4">
+      <div class="section-title">创建知识库</div>
+      <form method="post" action="/platform/kbs">
+        <div class="mb-3">
+          <label class="form-label">知识库名称</label>
+          <input class="form-control" name="name" placeholder="例如：manual-kb" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">描述</label>
+          <input class="form-control" name="description" placeholder="例如：产品手册知识库" />
+        </div>
+        <button class="btn btn-primary" type="submit">创建知识库</button>
+      </form>
+    </div>
+
+    <div class="card-clean p-4">
+      <div class="section-title">模型健康状态</div>
+      {% for m in model_cards %}
+      <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+        <div>
+          <div><strong>{{ m.label }}</strong></div>
+          <div class="code-muted">{{ m.url }}</div>
+        </div>
+        <div>
+          {% if m.ok %}
+            <span class="badge-ok">在线</span>
+          {% else %}
+            <span class="badge-down">离线</span>
+          {% endif %}
+        </div>
+      </div>
       {% endfor %}
-    </tbody>
-  </table>
+      <div class="mt-3">
+        <a class="btn btn-outline-primary btn-sm" href="/platform/models">进入模型中心</a>
+      </div>
+    </div>
+  </div>
 </div>
+
+<div class="card-clean p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="section-title mb-0">知识库列表</div>
+    <a class="btn btn-outline-secondary btn-sm" href="/platform/tasks">查看任务中心</a>
+  </div>
+
+  <div class="row g-3">
+    {% for item in kb_cards %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card-clean kb-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kb-title">{{ item.kb.name }}</div>
+            <div class="kb-desc mt-2">{{ item.kb.description or "暂无描述" }}</div>
+          </div>
+          {% if item.kb.is_default %}
+            <span class="badge text-bg-primary">默认</span>
+          {% endif %}
+        </div>
+
+        <div class="row mt-3 g-2">
+          <div class="col-4">
+            <div class="card-clean p-2 text-center">
+              <div class="metric-label">资产</div>
+              <div class="fw-bold">{{ item.asset_count }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card-clean p-2 text-center">
+              <div class="metric-label">已处理</div>
+              <div class="fw-bold">{{ item.processed_count }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card-clean p-2 text-center">
+              <div class="metric-label">Chunk</div>
+              <div class="fw-bold">{{ item.chunk_count }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-between align-items-center">
+          <div class="code-muted">{{ item.kb.id }}</div>
+          <a class="btn btn-primary btn-sm" href="/platform/kbs/{{ item.kb.id }}">进入知识库</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
 {% endblock %}

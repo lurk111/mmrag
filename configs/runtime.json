@@ -1,0 +1,20 @@
+{
+  "active_model_key": "dpo",
+  "models": {
+    "baseline": {
+      "label": "Qwen Baseline",
+      "url": "http://127.0.0.1:6009/generate",
+      "health_url": "http://127.0.0.1:6009/health"
+    },
+    "sft": {
+      "label": "Qwen SFT",
+      "url": "http://127.0.0.1:6010/generate",
+      "health_url": "http://127.0.0.1:6010/health"
+    },
+    "dpo": {
+      "label": "Qwen DPO",
+      "url": "http://127.0.0.1:6011/generate",
+      "health_url": "http://127.0.0.1:6011/health"
+    }
+  }
+}

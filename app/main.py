@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.assets import router as assets_router
 from app.api.routes.health import router as health_router
@@ -13,6 +16,9 @@ app = FastAPI(
     title=settings.api_title,
     version=settings.api_version,
 )
+
+STATIC_DIR = Path(__file__).resolve().parent / "platform" / "static"
+app.mount("/platform/static", StaticFiles(directory=str(STATIC_DIR)), name="platform_static")
 
 
 @app.get("/")

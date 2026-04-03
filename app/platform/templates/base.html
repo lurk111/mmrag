@@ -2,30 +2,55 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>{{ title if title else "MMRAG 平台" }}</title>
+  <title>{{ title if title else "MMRAG 企业平台" }}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
     rel="stylesheet"
   />
-  <style>
-    body { background: #f7f9fc; }
-    .sidebar { min-height: 100vh; background: #111827; color: #fff; }
-    .sidebar a { color: #d1d5db; text-decoration: none; display: block; padding: 10px 12px; border-radius: 8px; }
-    .sidebar a:hover { background: #1f2937; color: #fff; }
-    .card-shadow { box-shadow: 0 4px 16px rgba(0,0,0,0.06); border: none; }
-    pre { white-space: pre-wrap; word-break: break-word; background: #0f172a; color: #e5e7eb; padding: 16px; border-radius: 12px; }
-    .small-muted { color: #6b7280; font-size: 12px; }
-  </style>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/platform/static/style.css" />
 </head>
 <body>
-  <div class="container-fluid">
-    <div class="row">
-      <div class="col-2 sidebar p-3">
-        <h4 class="mb-4">MMRAG 平台</h4>
-        <a href="/platform">Dashboard</a>
+  {% set current_path = request.url.path %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-title">MMRAG 平台</div>
+        <div class="brand-sub">企业多模态知识库与训练平台</div>
       </div>
-      <div class="col-10 p-4">
+
+      <div class="nav-section">
+        <div class="nav-title">导航</div>
+        <a class="nav-link-custom {% if current_path == '/platform' %}active{% endif %}" href="/platform">
+          <i class="bi bi-grid-1x2-fill me-2"></i>Dashboard
+        </a>
+        <a class="nav-link-custom {% if current_path.startswith('/platform/models') %}active{% endif %}" href="/platform/models">
+          <i class="bi bi-cpu-fill me-2"></i>模型中心
+        </a>
+        <a class="nav-link-custom {% if current_path.startswith('/platform/tasks') %}active{% endif %}" href="/platform/tasks">
+          <i class="bi bi-list-task me-2"></i>任务中心
+        </a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <div class="page-title">{{ page_title if page_title else "MMRAG 企业平台" }}</div>
+          <div class="page-subtitle">{{ page_subtitle if page_subtitle else "多知识库 · 多模型 · 多模态 RAG" }}</div>
+        </div>
+        {% if active_model %}
+        <div class="top-badge">
+          当前模型：{{ active_model.label }}（{{ active_model.key }}）
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="content">
         {% block content %}{% endblock %}
       </div>
     </div>

@@ -23,4 +23,6 @@ def ask_with_rag(query: str, top_k: int | None = None, kb_id: str | None = None)
         "user_prompt": rag_bundle["user_prompt"],
         "model_path": llm_result.get("model_path"),
         "device": llm_result.get("device"),
+        "active_model_key": llm_result.get("active_model_key"),
+        "active_model_label": llm_result.get("active_model_label"),
     }

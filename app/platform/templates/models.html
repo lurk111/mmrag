@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <div class="section-title mb-1">模型中心</div>
+    <div class="text-muted">切换当前 RAG 问答使用的推理模型（baseline / SFT / DPO）</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for m in model_cards %}
+  <div class="col-md-4">
+    <div class="card-clean p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">{{ m.label }}</h5>
+        {% if m.active %}
+          <span class="badge text-bg-primary">当前激活</span>
+        {% endif %}
+      </div>
+
+      <div class="mb-2"><strong>Key：</strong> {{ m.key }}</div>
+      <div class="mb-2"><strong>Generate URL：</strong></div>
+      <div class="code-muted mb-3">{{ m.url }}</div>
+
+      <div class="mb-2"><strong>Health URL：</strong></div>
+      <div class="code-muted mb-3">{{ m.health_url }}</div>
+
+      <div class="mb-3">
+        {% if m.ok %}
+          <span class="badge-ok">在线 · {{ m.detail }}</span>
+        {% else %}
+          <span class="badge-down">离线 · {{ m.detail }}</span>
+        {% endif %}
+      </div>
+
+      <form method="post" action="/platform/models/activate">
+        <input type="hidden" name="model_key" value="{{ m.key }}" />
+        <button class="btn btn-primary w-100" type="submit" {% if m.active %}disabled{% endif %}>
+          {% if m.active %}当前使用中{% else %}切换为当前模型{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

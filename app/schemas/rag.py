@@ -53,3 +53,5 @@ class RagAskResponse(BaseModel):
     user_prompt: str
     model_path: Optional[str] = None
     device: Optional[str] = None
+    active_model_key: Optional[str] = None
+    active_model_label: Optional[str] = None
