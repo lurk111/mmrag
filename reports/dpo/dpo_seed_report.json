@@ -1,0 +1,29 @@
+{
+  "splits": {
+    "train": {
+      "count": 10,
+      "task_counter": {
+        "grounded_dpo": 10
+      },
+      "refusal_like_count": 2,
+      "citation_like_count": 8
+    },
+    "val": {
+      "count": 1,
+      "task_counter": {
+        "grounded_dpo": 1
+      },
+      "refusal_like_count": 0,
+      "citation_like_count": 1
+    },
+    "test": {
+      "count": 3,
+      "task_counter": {
+        "grounded_dpo": 3
+      },
+      "refusal_like_count": 1,
+      "citation_like_count": 2
+    }
+  },
+  "total_samples": 14
+}
