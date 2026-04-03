@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-4">企业知识库平台 Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card card-shadow p-3">
+      <div class="small-muted">知识库数量</div>
+      <div class="fs-3 fw-bold">{{ kb_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-shadow p-3">
+      <div class="small-muted">资产数量</div>
+      <div class="fs-3 fw-bold">{{ asset_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-shadow p-3">
+      <div class="small-muted">Chunk 数量</div>
+      <div class="fs-3 fw-bold">{{ chunk_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card card-shadow p-3">
+      <div class="small-muted">当前问答模型</div>
+      <div class="fw-bold">{{ active_model_url }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-shadow p-4 mb-4">
+  <h5 class="mb-3">系统健康状态</h5>
+  <pre>{{ health | tojson(indent=2) }}</pre>
+</div>
+
+<div class="card card-shadow p-4 mb-4">
+  <h5 class="mb-3">创建知识库</h5>
+  <form method="post" action="/platform/kbs">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">知识库名称</label>
+        <input class="form-control" name="name" placeholder="例如：manual-kb" required />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">描述</label>
+        <input class="form-control" name="description" placeholder="例如：产品手册知识库" />
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100" type="submit">创建</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card card-shadow p-4">
+  <h5 class="mb-3">知识库列表</h5>
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>名称</th>
+        <th>描述</th>
+        <th>默认</th>
+        <th>状态</th>
+        <th>创建时间</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for kb in kbs %}
+      <tr>
+        <td>{{ kb.name }}</td>
+        <td>{{ kb.description }}</td>
+        <td>{{ "是" if kb.is_default else "否" }}</td>
+        <td>{{ kb.status }}</td>
+        <td>{{ kb.created_at }}</td>
+        <td>
+          <a class="btn btn-sm btn-outline-primary" href="/platform/kbs/{{ kb.id }}">进入</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
