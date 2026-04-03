@@ -23,6 +23,9 @@ def build_query_variants(query: str) -> list[str]:
             "Input Ports HDMI USB-C interface ports",
             "产品接口 连接方式 HDMI USB-C",
             "规格 参数 输入接口",
+            "default port",
+            "port ports",
+            "默认端口 端口 配置",
         )
 
     # 地点类
@@ -40,7 +43,7 @@ def build_query_variants(query: str) -> list[str]:
             "活动时间 日期 发布时间",
         )
 
-    # 音频说了什么
+    # 音频问题
     if any(k in q for k in ["音频", "说", "提到", "讲了", "测试什么"]):
         add(
             "audio speech said testing",
@@ -55,5 +58,19 @@ def build_query_variants(query: str) -> list[str]:
             "视频画面 展示 演示",
             "video keyframe content",
         )
+
+    # 技术文档 / 登录 / 配置 / 端口 / 账号密码
+    if any(k in q.lower() for k in ["chirpstack", "登录", "账号", "密码", "配置", "网关", "服务器", "端口"]):
+        add(
+            "Chirpstack login server config port",
+            "default port login account password",
+            "账号 密码 登录 配置 默认端口",
+            "server port web admin",
+            "8080 admin password",
+        )
+
+    # 数字口径扩展
+    if "8080" in q:
+        add("port 8080", "default port 8080", "Chirpstack 8080")
 
     return variants
