@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 5
     milvus_search_ef: int = 64
 
+    hybrid_dense_candidate_k: int = 12
+    hybrid_lexical_candidate_k: int = 12
+    retrieval_rrf_k: int = 60
+
     qwen_infer_url: str = "http://127.0.0.1:6009/generate"
     qwen_max_new_tokens: int = 256
     qwen_temperature: float = 0.1

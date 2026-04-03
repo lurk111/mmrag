@@ -52,7 +52,6 @@ def source_boost(query: str, hit: dict) -> float:
 
     boost = 0.0
 
-    # 规格/参数问题更偏 PDF
     if "spec" in intents:
         if asset_type == "pdf" or source_kind == "pdf_page":
             boost += 0.20
@@ -60,12 +59,9 @@ def source_boost(query: str, hit: dict) -> float:
             boost += 0.06
         if source_kind in {"audio_segment", "video_segment"}:
             boost -= 0.03
-
-        # 显式关键词加分
         if "hdmi" in text or "usb-c" in text or "input ports" in text:
             boost += 0.18
 
-    # 地点类更偏 image/video OCR
     if "location" in intents:
         if source_kind == "image_ocr":
             boost += 0.20
@@ -74,7 +70,6 @@ def source_boost(query: str, hit: dict) -> float:
         if "nanjing" in text or "place" in text or "地点" in text:
             boost += 0.12
 
-    # 时间类也偏 image/pdf
     if "time" in intents:
         if source_kind == "image_ocr":
             boost += 0.10
@@ -83,14 +78,12 @@ def source_boost(query: str, hit: dict) -> float:
         if "date" in text or "release date" in text or "日期" in text:
             boost += 0.10
 
-    # 音频内容问题优先 audio
     if "audio" in intents:
         if source_kind == "audio_segment":
             boost += 0.25
         if source_kind == "video_segment":
             boost += 0.10
 
-    # 视频内容问题优先 video
     if "video" in intents:
         if source_kind == "video_segment":
             boost += 0.25
@@ -103,13 +96,23 @@ def rerank_hits(query: str, hits: list[dict], top_k: int) -> list[dict]:
 
     for hit in hits:
         dense_score = float(hit.get("dense_score", hit.get("score", 0.0)))
+        lexical_score = float(hit.get("lexical_score", 0.0))
+        rrf_score = float(hit.get("rrf_score", 0.0))
         overlap = keyword_overlap(query, hit.get("text", ""))
         boost = source_boost(query, hit)
 
-        final_score = dense_score + overlap * 0.25 + boost
+        final_score = (
+            dense_score
+            + lexical_score * 0.35
+            + rrf_score * 10.0
+            + overlap * 0.25
+            + boost
+        )
 
         enriched = dict(hit)
         enriched["dense_score"] = dense_score
+        enriched["lexical_score"] = lexical_score
+        enriched["rrf_score"] = rrf_score
         enriched["keyword_overlap"] = overlap
         enriched["source_boost"] = boost
         enriched["final_score"] = final_score
