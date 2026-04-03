@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 5
     milvus_search_ef: int = 64
 
+    qwen_infer_url: str = "http://127.0.0.1:6009/generate"
+    qwen_max_new_tokens: int = 256
+    qwen_temperature: float = 0.1
+    qwen_top_p: float = 0.9
+    rag_ask_top_k: int = 5
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

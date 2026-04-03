@@ -8,6 +8,11 @@ class RagContextRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
 
 
+class RagAskRequest(BaseModel):
+    query: str = Field(..., min_length=1)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
 class CitationItem(BaseModel):
     rank: int
     chunk_id: str
@@ -31,3 +36,15 @@ class RagContextResponse(BaseModel):
     context: str
     system_prompt: str
     user_prompt: str
+
+
+class RagAskResponse(BaseModel):
+    query: str
+    top_k: int
+    answer: str
+    citations: list[CitationItem]
+    context: str
+    system_prompt: str
+    user_prompt: str
+    model_path: Optional[str] = None
+    device: Optional[str] = None
