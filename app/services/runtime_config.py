@@ -26,16 +26,38 @@ def default_runtime_config():
                 "label": "Qwen Baseline",
                 "url": "http://127.0.0.1:6009/generate",
                 "health_url": "http://127.0.0.1:6009/health",
+                "description": "原始基座模型，适合作为对照基线。",
+                "strengths": [
+                    "原始通用能力",
+                    "无监督微调偏置",
+                    "适合做 baseline 对比"
+                ],
+                "recommendation": "用于对照实验，不建议作为正式企业默认模型。"
             },
             "sft": {
                 "label": "Qwen SFT",
                 "url": "http://127.0.0.1:6010/generate",
                 "health_url": "http://127.0.0.1:6010/health",
+                "description": "经过 LoRA + SFT 微调后的模型。",
+                "strengths": [
+                    "更适合知识库问答",
+                    "回答格式更稳定",
+                    "引用风格更统一"
+                ],
+                "recommendation": "适合作为知识库问答主模型。"
             },
             "dpo": {
                 "label": "Qwen DPO",
                 "url": "http://127.0.0.1:6011/generate",
                 "health_url": "http://127.0.0.1:6011/health",
+                "description": "在 SFT 基础上进一步做了偏好对齐。",
+                "strengths": [
+                    "更 grounded",
+                    "拒答更稳",
+                    "更少幻觉",
+                    "更适合企业问答"
+                ],
+                "recommendation": "推荐作为企业环境默认问答模型。"
             },
         },
     }
@@ -60,6 +82,11 @@ def ensure_runtime_config():
     for key, value in cfg["models"].items():
         if key not in current["models"]:
             current["models"][key] = value
+        else:
+            # 自动补字段
+            for sub_k, sub_v in value.items():
+                if sub_k not in current["models"][key]:
+                    current["models"][key][sub_k] = sub_v
 
     if "active_model_key" not in current:
         current["active_model_key"] = cfg["active_model_key"]
@@ -128,6 +155,9 @@ def get_model_cards():
                     "label": model["label"],
                     "url": model["url"],
                     "health_url": model["health_url"],
+                    "description": model.get("description", ""),
+                    "strengths": model.get("strengths", []),
+                    "recommendation": model.get("recommendation", ""),
                     "active": key == active_key,
                     "ok": ok,
                     "detail": detail,

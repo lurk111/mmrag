@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card-clean p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <div class="section-title mb-1">知识库问答工作台</div>
+      <div class="text-muted">选择模型、选择知识库、上传并入库、直接问答。</div>
+    </div>
+    <div>
+      <span class="top-badge" id="active-model-badge">当前模型：加载中...</span>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label">当前模型</label>
+      <select class="form-select" id="model-select"></select>
+      <div class="small text-muted mt-2" id="model-desc">模型说明加载中...</div>
+      <div class="small text-primary mt-1" id="model-recommendation"></div>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">知识库</label>
+      <select class="form-select" id="kb-select"></select>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">新建知识库</label>
+      <div class="d-flex gap-2">
+        <input class="form-control" id="new-kb-name" placeholder="例如：manual-kb" />
+        <button class="btn btn-outline-primary" onclick="createKb()">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-clean p-4 mb-4">
+      <div class="section-title">对话窗口</div>
+      <div id="chat-box" style="min-height: 420px; max-height: 620px; overflow:auto; border:1px solid #e5e7eb; border-radius:14px; padding:16px; background:#fff;">
+        <div class="text-muted">请选择知识库，并确保状态为 ready，然后开始提问。</div>
+      </div>
+
+      <div class="mt-3">
+        <label class="form-label">你的问题</label>
+        <textarea class="form-control" id="ask-input" rows="3" placeholder="例如：这个产品支持哪些输入接口？"></textarea>
+      </div>
+
+      <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-success" id="ask-btn" onclick="askNow()">发送问题</button>
+        <button class="btn btn-outline-secondary" onclick="clearChat()">清空对话</button>
+      </div>
+    </div>
+
+    <div class="card-clean p-4">
+      <div class="section-title">引用证据</div>
+      <div id="citations-box" class="text-muted">问答后会在这里展示引用证据卡片。</div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-clean p-4 mb-4">
+      <div class="section-title">上传并入库</div>
+      <div class="mb-3">
+        <label class="form-label">source_category</label>
+        <input class="form-control" id="source-category" placeholder="manual / poster / demo_video ..." />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">文件</label>
+        <input class="form-control" type="file" id="upload-file" />
+      </div>
+      <button class="btn btn-primary w-100" onclick="uploadAndIngest()">上传并入库</button>
+      <div class="small text-muted mt-2">此按钮会自动完成：上传 → 处理 → 索引。</div>
+    </div>
+
+    <div class="card-clean p-4 mb-4">
+      <div class="section-title">当前知识库状态</div>
+      <div id="kb-status-box" class="small text-muted">请选择知识库后加载状态。</div>
+    </div>
+
+    <div class="card-clean p-4">
+      <div class="section-title">最近资产</div>
+      <div id="recent-assets-box" class="small text-muted">请选择知识库后展示最近资产。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentKbId = null;
+let modelCards = [];
+let activeModelKey = null;
+
+function escapeHtml(text) {
+  return (text || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+async function loadConfig() {
+  const cfgRes = await fetch("/api/v1/workbench/config");
+  const cfg = await cfgRes.json();
+
+  activeModelKey = cfg.active_model_key;
+  document.getElementById("active-model-badge").innerText = `当前模型：${cfg.active_model_label}`;
+
+  const modelRes = await fetch("/api/v1/workbench/models");
+  modelCards = await modelRes.json();
+
+  const modelSelect = document.getElementById("model-select");
+  modelSelect.innerHTML = "";
+
+  modelCards.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.key;
+    opt.textContent = `${m.label}${m.active ? "（当前）" : ""}`;
+    if (m.key === activeModelKey) {
+      opt.selected = true;
+    }
+    modelSelect.appendChild(opt);
+  });
+
+  updateModelDescription(activeModelKey);
+
+  modelSelect.onchange = async (e) => {
+    const modelKey = e.target.value;
+
+    const res = await fetch("/api/v1/workbench/active-model", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model_key: modelKey})
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      alert("模型切换失败：" + JSON.stringify(data));
+      return;
+    }
+
+    activeModelKey = data.active_model_key;
+    document.getElementById("active-model-badge").innerText = `当前模型：${data.active_model_label}`;
+
+    // 重新拉模型卡片，保证 active 状态同步
+    const modelRes2 = await fetch("/api/v1/workbench/models");
+    modelCards = await modelRes2.json();
+
+    updateModelDescription(activeModelKey);
+  };
+}
+
+function updateModelDescription(modelKey) {
+  const model = modelCards.find(x => x.key === modelKey);
+  if (!model) return;
+
+  document.getElementById("model-desc").innerHTML = `
+    <div><strong>${escapeHtml(model.label)}</strong>：${escapeHtml(model.description || "")}</div>
+    <div class="mt-2">擅长：${escapeHtml((model.strengths || []).join("、"))}</div>
+  `;
+  document.getElementById("model-recommendation").innerText = model.recommendation || "";
+}
+
+async function loadKbs() {
+  const res = await fetch("/api/v1/workbench/kbs");
+  const data = await res.json();
+
+  const select = document.getElementById("kb-select");
+  select.innerHTML = "";
+
+  data.forEach(kb => {
+    const opt = document.createElement("option");
+    opt.value = kb.id;
+    opt.textContent = `${kb.name}${kb.is_default ? "（默认）" : ""}`;
+    select.appendChild(opt);
+  });
+
+  if (data.length > 0) {
+    currentKbId = data[0].id;
+    select.value = currentKbId;
+    select.onchange = async (e) => {
+      currentKbId = e.target.value;
+      await refreshKbStatus();
+    };
+    await refreshKbStatus();
+  } else {
+    document.getElementById("kb-status-box").innerHTML = `<div class="alert alert-warning mb-0">当前没有知识库，请先创建一个知识库。</div>`;
+  }
+}
+
+async function createKb() {
+  const name = document.getElementById("new-kb-name").value.trim();
+  if (!name) {
+    alert("请输入知识库名称");
+    return;
+  }
+
+  const res = await fetch("/api/v1/workbench/kbs", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name})
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    alert("创建失败：" + JSON.stringify(data));
+    return;
+  }
+
+  document.getElementById("new-kb-name").value = "";
+  await loadKbs();
+}
+
+async function refreshKbStatus() {
+  if (!currentKbId) return;
+
+  const res = await fetch(`/api/v1/workbench/kbs/${currentKbId}/status`);
+  const data = await res.json();
+
+  document.getElementById("kb-status-box").innerHTML = `
+    <div><strong>知识库：</strong>${escapeHtml(data.kb_name)}</div>
+    <div><strong>是否可问：</strong>${data.is_ready ? "✅ ready" : "⏳ 未就绪"}</div>
+    <div><strong>状态说明：</strong>${escapeHtml(data.ready_message || "")}</div>
+    <hr />
+    <div><strong>资产数：</strong>${data.asset_count}</div>
+    <div><strong>已处理：</strong>${data.processed_count}</div>
+    <div><strong>已索引：</strong>${data.indexed_count}</div>
+    <div><strong>待处理：</strong>${data.pending_count}</div>
+    <div><strong>待索引：</strong>${data.not_indexed_count}</div>
+    <div><strong>Chunk 数：</strong>${data.chunk_count}</div>
+    ${!data.is_ready
+      ? `<div class="alert alert-warning mt-3 mb-0">${escapeHtml(data.ready_message || "当前知识库未就绪，请先上传并入库。")}</div>`
+      : `<div class="alert alert-success mt-3 mb-0">${escapeHtml(data.ready_message || "当前知识库已可稳定问答。")}</div>`}
+  `;
+
+  const recent = data.recent_assets || [];
+  document.getElementById("recent-assets-box").innerHTML = recent.length === 0
+    ? "<div class='text-muted'>暂无资产</div>"
+    : recent.map(a => `
+      <div class="result-card">
+        <div class="fw-bold">${escapeHtml(a.original_filename)}</div>
+        <div class="small text-muted">${escapeHtml(a.asset_type)} / ${escapeHtml(a.source_category || "-")}</div>
+        <div class="small">处理状态：${escapeHtml(a.status)}</div>
+        <div class="small">索引状态：${escapeHtml(a.index_status)}</div>
+        <div class="result-actions mt-2">
+          ${a.object_key ? `<a class="btn btn-sm btn-outline-dark" target="_blank" href="/platform/preview?bucket_name=${encodeURIComponent(a.bucket_name || "")}&object_key=${encodeURIComponent(a.object_key)}">预览</a>` : ""}
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteAsset('${a.id}')">删除</button>
+        </div>
+      </div>
+    `).join("");
+
+  document.getElementById("ask-btn").disabled = !data.is_ready;
+}
+
+async function uploadAndIngest() {
+  if (!currentKbId) {
+    alert("请先选择知识库");
+    return;
+  }
+
+  const fileInput = document.getElementById("upload-file");
+  if (!fileInput.files.length) {
+    alert("请选择文件");
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append("kb_id", currentKbId);
+  fd.append("file", fileInput.files[0]);
+  fd.append("source_category", document.getElementById("source-category").value);
+
+  const chat = document.getElementById("chat-box");
+  chat.innerHTML += `<div class="mb-3"><strong>系统：</strong> 正在上传并入库，请稍候...</div>`;
+  chat.scrollTop = chat.scrollHeight;
+
+  const res = await fetch("/api/v1/workbench/upload-and-ingest", {
+    method: "POST",
+    body: fd
+  });
+
+  const text = await res.text();
+  if (!res.ok) {
+    chat.innerHTML += `<div class="mb-3 text-danger"><strong>系统：</strong> 上传并入库失败：${escapeHtml(text)}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+    return;
+  }
+
+  const data = JSON.parse(text);
+  chat.innerHTML += `<div class="mb-3 text-success"><strong>系统：</strong> 上传并入库成功，asset_id=${escapeHtml(data.asset_id)}</div>`;
+  chat.scrollTop = chat.scrollHeight;
+
+  fileInput.value = "";
+  document.getElementById("source-category").value = "";
+  await refreshKbStatus();
+}
+
+async function deleteAsset(assetId) {
+  if (!assetId) return;
+  if (!confirm("确认删除该资产吗？删除后建议重建当前知识库索引。")) return;
+
+  const res = await fetch(`/api/v1/workbench/assets/${assetId}/delete`, {
+    method: "POST"
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    alert("删除失败：" + JSON.stringify(data));
+    return;
+  }
+
+  const chat = document.getElementById("chat-box");
+  chat.innerHTML += `<div class="mb-3 text-warning"><strong>系统：</strong> 资产已删除：${escapeHtml(assetId)}。建议必要时重建当前知识库索引。</div>`;
+  chat.scrollTop = chat.scrollHeight;
+
+  await refreshKbStatus();
+}
+
+async function askNow() {
+  if (!currentKbId) {
+    alert("请先选择知识库");
+    return;
+  }
+
+  const query = document.getElementById("ask-input").value.trim();
+  if (!query) {
+    alert("请输入问题");
+    return;
+  }
+
+  const chat = document.getElementById("chat-box");
+  chat.innerHTML += `<div class="mb-3"><strong>你：</strong> ${escapeHtml(query)}</div>`;
+  chat.innerHTML += `<div class="mb-3 text-muted"><strong>系统：</strong> 正在回答...</div>`;
+  chat.scrollTop = chat.scrollHeight;
+
+  const res = await fetch("/api/v1/workbench/ask", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      kb_id: currentKbId,
+      query,
+      top_k: 5
+    })
+  });
+
+  const text = await res.text();
+  chat.lastElementChild.remove();
+
+  if (!res.ok) {
+    chat.innerHTML += `<div class="mb-3 text-danger"><strong>系统：</strong> 问答失败：${escapeHtml(text)}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+    return;
+  }
+
+  const data = JSON.parse(text);
+  chat.innerHTML += `
+    <div class="mb-4">
+      <div><strong>助手：</strong></div>
+      <div class="answer-box mt-2">${escapeHtml(data.answer)}</div>
+      <div class="small text-muted">模型：${escapeHtml(data.active_model_label || "")}</div>
+    </div>
+  `;
+  chat.scrollTop = chat.scrollHeight;
+
+  const citations = data.citations || [];
+  document.getElementById("citations-box").innerHTML = citations.length === 0
+    ? "<div class='text-muted'>没有引用证据</div>"
+    : citations.map(c => `
+      <div class="citation-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="fw-bold">引用 [${c.rank}]</div>
+          <div class="meta-chip">${escapeHtml(c.asset_type)} / ${escapeHtml(c.source_kind)}</div>
+        </div>
+        <div class="result-meta">
+          <span class="meta-chip">asset_id=${escapeHtml(c.asset_id)}</span>
+          ${c.page_no ? `<span class="meta-chip">第 ${c.page_no} 页</span>` : ""}
+          ${c.start_sec !== null && c.start_sec !== undefined ? `<span class="meta-chip">时间 ${c.start_sec} ~ ${c.end_sec}</span>` : ""}
+        </div>
+        <div class="result-text">${escapeHtml(c.text)}</div>
+        <div class="result-actions">
+          ${c.object_key ? `<a class="btn btn-sm btn-outline-dark" target="_blank" href="/platform/preview?bucket_name=${encodeURIComponent(c.bucket_name || "")}&object_key=${encodeURIComponent(c.object_key)}">预览证据</a>` : ""}
+        </div>
+      </div>
+    `).join("");
+
+  document.getElementById("ask-input").value = "";
+}
+
+function clearChat() {
+  document.getElementById("chat-box").innerHTML = `<div class="text-muted">对话已清空，请重新提问。</div>`;
+  document.getElementById("citations-box").innerHTML = `<div class="text-muted">问答后会在这里展示引用证据卡片。</div>`;
+}
+
+window.addEventListener("load", async () => {
+  await loadConfig();
+  await loadKbs();
+});
+</script>
+
+{% endblock %}

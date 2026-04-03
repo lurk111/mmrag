@@ -24,7 +24,14 @@
       </div>
 
       <div class="nav-section">
-        <div class="nav-title">导航</div>
+        <div class="nav-title">工作台</div>
+        <a class="nav-link-custom {% if current_path.startswith('/workbench') %}active{% endif %}" href="/workbench">
+          <i class="bi bi-chat-dots-fill me-2"></i>知识库问答工作台
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-title">平台管理</div>
         <a class="nav-link-custom {% if current_path == '/platform' %}active{% endif %}" href="/platform">
           <i class="bi bi-grid-1x2-fill me-2"></i>Dashboard
         </a>

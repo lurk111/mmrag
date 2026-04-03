@@ -37,7 +37,14 @@ class Asset(Base):
 
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
 
+    # uploaded / pending_ingest / processing / processed / failed
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="uploaded", index=True)
+
+    # not_indexed / indexed / index_failed
+    index_status: Mapped[str] = mapped_column(String(50), nullable=False, default="not_indexed", index=True)
+
+    last_indexed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
     parse_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(

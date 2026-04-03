@@ -420,3 +420,52 @@ def kb_ask_page(
         return render_kb_detail(request, db, kb_id, ask_result=result)
     except Exception as e:
         return render_kb_detail(request, db, kb_id, error=f"问答失败: {e}")
+
+
+@router.get("/workbench", response_class=HTMLResponse)
+def workbench_page(request: Request):
+    return templates.TemplateResponse(
+        "workbench.html",
+        {
+            "request": request,
+            "page_title": "知识库问答工作台",
+            "page_subtitle": "选择模型、选择知识库、上传入库、直接问答",
+            "active_model": get_active_model(),
+        },
+    )
+
+@router.get("/platform/models-data")
+def models_data():
+    return get_model_cards()
+
+@router.post("/platform/kbs/{kb_id}/assets/{asset_id}/delete", response_class=HTMLResponse)
+def delete_asset_page(
+    request: Request,
+    kb_id: str,
+    asset_id: str,
+    db: Session = Depends(get_db),
+):
+    asset = db.get(Asset, asset_id)
+    if not asset or asset.kb_id != kb_id:
+        return render_kb_detail(request, db, kb_id, error="资产不存在或不属于当前知识库")
+
+    bucket_name = asset.bucket_name
+    object_key = asset.object_key
+
+    try:
+        from app.services.storage import get_s3_client
+        s3 = get_s3_client()
+        if bucket_name and object_key:
+            s3.delete_object(Bucket=bucket_name, Key=object_key)
+    except Exception:
+        pass
+
+    db.delete(asset)
+    db.commit()
+
+    return render_kb_detail(
+        request,
+        db,
+        kb_id,
+        message="资产已删除。如该资产已入索引，建议重建当前知识库索引。"
+    )
