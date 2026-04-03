@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -19,16 +20,17 @@ from app.services.rag import build_rag_context
 from app.services.rag_answer import ask_with_rag
 from app.services.retrieval import retrieve
 from app.services.runtime_config import get_active_model, get_model_cards, set_active_model
-from app.services.storage import build_object_key, guess_asset_type, upload_bytes
+from app.services.storage import (
+    build_object_key,
+    generate_presigned_get_url,
+    guess_asset_type,
+    upload_bytes,
+)
 
 router = APIRouter(tags=["platform"])
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-
-
-def pretty_json(data) -> str:
-    return json.dumps(data, ensure_ascii=False, indent=2)
 
 
 def get_kb_metrics(db: Session, kb_id: str):
@@ -52,11 +54,55 @@ def build_kb_cards(db: Session):
     cards = []
     for kb in kbs:
         metrics = get_kb_metrics(db, kb.id)
-        cards.append({
-            "kb": kb,
-            **metrics,
-        })
+        cards.append(
+            {
+                "kb": kb,
+                **metrics,
+            }
+        )
     return cards
+
+
+def preview_href(bucket_name: str | None, object_key: str | None):
+    if not object_key:
+        return None
+    params = urlencode(
+        {
+            "bucket_name": bucket_name or settings.s3_bucket,
+            "object_key": object_key,
+        }
+    )
+    return f"/platform/preview?{params}"
+
+
+def prepare_search_result(result: dict | None):
+    if not result:
+        return None
+
+    hits = []
+    for h in result.get("hits", []):
+        item = dict(h)
+        item["preview_href"] = preview_href(item.get("bucket_name"), item.get("object_key"))
+        hits.append(item)
+
+    out = dict(result)
+    out["hits"] = hits
+    return out
+
+
+def prepare_ask_result(result: dict | None):
+    if not result:
+        return None
+
+    citations = []
+    for c in result.get("citations", []):
+        item = dict(c)
+        item["preview_href"] = preview_href(item.get("bucket_name"), item.get("object_key"))
+        citations.append(item)
+
+    out = dict(result)
+    out["citations"] = citations
+    return out
 
 
 def render_kb_detail(
@@ -74,14 +120,16 @@ def render_kb_detail(
             "kb_detail.html",
             {
                 "request": request,
+                "page_title": "知识库不存在",
+                "page_subtitle": "",
                 "kb": None,
                 "assets": [],
-                "search_result_json": "",
-                "ask_result_json": "",
+                "kb_metrics": {"asset_count": 0, "processed_count": 0, "chunk_count": 0},
+                "search_result": None,
+                "ask_result": None,
                 "message": "",
                 "error": f"知识库不存在: {kb_id}",
                 "active_model": get_active_model(),
-                "kb_metrics": {"asset_count": 0, "processed_count": 0, "chunk_count": 0},
             },
             status_code=404,
         )
@@ -97,18 +145,34 @@ def render_kb_detail(
         "kb_detail.html",
         {
             "request": request,
-            "page_title": f"知识库 · {kb.name}",
-            "page_subtitle": "上传资产、处理文件、检索调试、RAG 问答",
+            "page_title": f"知识库工作台 · {kb.name}",
+            "page_subtitle": "上传、处理、索引、检索、问答一体化工作台",
             "kb": kb,
             "assets": assets,
             "kb_metrics": get_kb_metrics(db, kb_id),
-            "search_result_json": pretty_json(search_result) if search_result else "",
-            "ask_result_json": pretty_json(ask_result) if ask_result else "",
+            "search_result": prepare_search_result(search_result),
+            "ask_result": prepare_ask_result(ask_result),
             "message": message,
             "error": error,
             "active_model": get_active_model(),
         },
     )
+
+
+@router.get("/platform/preview")
+def preview_object(object_key: str, bucket_name: str | None = None):
+    if not object_key:
+        raise HTTPException(status_code=400, detail="missing object_key")
+
+    try:
+        url = generate_presigned_get_url(
+            object_key=object_key,
+            bucket_name=bucket_name or settings.s3_bucket,
+            expires_in=3600,
+        )
+        return RedirectResponse(url=url)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"preview failed: {e}")
 
 
 @router.get("/platform", response_class=HTMLResponse)
@@ -166,7 +230,7 @@ def models_page(request: Request):
         {
             "request": request,
             "page_title": "模型中心",
-            "page_subtitle": "查看模型健康状态并切换当前平台问答模型",
+            "page_subtitle": "查看模型状态并切换当前平台问答模型",
             "model_cards": get_model_cards(),
             "active_model": get_active_model(),
         },
@@ -207,7 +271,7 @@ def tasks_page(request: Request, db: Session = Depends(get_db)):
         {
             "request": request,
             "page_title": "任务中心",
-            "page_subtitle": "查看最近资产与处理任务状态",
+            "page_subtitle": "查看最近资产与处理任务，便于企业运维和排障",
             "recent_assets": recent_assets,
             "recent_jobs": recent_jobs,
             "active_model": get_active_model(),

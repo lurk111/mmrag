@@ -97,3 +97,21 @@ def download_object_to_path(object_key: str, local_path: str) -> None:
     path = Path(local_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     s3.download_file(settings.s3_bucket, object_key, str(path))
+
+
+def generate_presigned_get_url(
+    object_key: str,
+    bucket_name: Optional[str] = None,
+    expires_in: int = 3600,
+) -> str:
+    s3 = get_s3_client()
+    bucket = bucket_name or settings.s3_bucket
+
+    return s3.generate_presigned_url(
+        "get_object",
+        Params={
+            "Bucket": bucket,
+            "Key": object_key,
+        },
+        ExpiresIn=expires_in,
+    )

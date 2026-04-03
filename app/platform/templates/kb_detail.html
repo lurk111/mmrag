@@ -4,7 +4,7 @@
 {% if kb %}
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
-    <div class="section-title mb-1">知识库：{{ kb.name }}</div>
+    <div class="section-title mb-1">知识库工作台 · {{ kb.name }}</div>
     <div class="text-muted">{{ kb.description or "暂无描述" }}</div>
     <div class="code-muted mt-2">KB ID: {{ kb.id }}</div>
   </div>
@@ -39,29 +39,38 @@
   </div>
 </div>
 
-<div class="card-clean p-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="section-title mb-0">上传资产</div>
-    <form method="post" action="/platform/kbs/{{ kb.id }}/index/rebuild">
-      <button class="btn btn-outline-warning" type="submit">重建全库索引</button>
-    </form>
-  </div>
-
-  <form method="post" action="/platform/kbs/{{ kb.id }}/upload" enctype="multipart/form-data">
-    <div class="row g-3">
-      <div class="col-md-5">
+<div class="split-grid mb-4">
+  <div class="card-clean p-4">
+    <div class="section-title">上传资产</div>
+    <form method="post" action="/platform/kbs/{{ kb.id }}/upload" enctype="multipart/form-data">
+      <div class="mb-3">
         <label class="form-label">选择文件</label>
         <input class="form-control" type="file" name="file" required />
       </div>
-      <div class="col-md-5">
+      <div class="mb-3">
         <label class="form-label">source_category</label>
         <input class="form-control" name="source_category" placeholder="manual / poster / demo_video ..." />
       </div>
-      <div class="col-md-2 d-flex align-items-end">
-        <button class="btn btn-primary w-100" type="submit">上传文件</button>
-      </div>
+      <button class="btn btn-primary" type="submit">上传文件</button>
+    </form>
+  </div>
+
+  <div class="card-clean p-4">
+    <div class="section-title">知识库操作</div>
+    <div class="subtle-block mb-3">
+      <div class="fw-bold mb-2">重建本库索引</div>
+      <div class="text-muted small mb-3">将当前知识库全部 chunk 重新写入 Milvus，适合大规模更新后使用。</div>
+      <form method="post" action="/platform/kbs/{{ kb.id }}/index/rebuild">
+        <button class="btn btn-outline-warning" type="submit">重建知识库索引</button>
+      </form>
     </div>
-  </form>
+    <div class="subtle-block">
+      <div class="fw-bold mb-2">当前模型</div>
+      <div>{{ active_model.label }}</div>
+      <div class="code-muted mt-2">{{ active_model.url }}</div>
+      <a class="btn btn-outline-primary btn-sm mt-3" href="/platform/models">前往模型中心切换</a>
+    </div>
+  </div>
 </div>
 
 <div class="card-clean p-4 mb-4">
@@ -89,6 +98,10 @@
         <td>{{ a.created_at }}</td>
         <td>
           <div class="page-actions">
+            {% if a.object_key %}
+            <a class="btn btn-sm btn-outline-dark" target="_blank"
+               href="/platform/preview?bucket_name={{ a.bucket_name }}&object_key={{ a.object_key }}">预览</a>
+            {% endif %}
             <form method="post" action="/platform/kbs/{{ kb.id }}/assets/{{ a.id }}/process">
               <button class="btn btn-sm btn-outline-secondary" type="submit">处理</button>
             </form>
@@ -105,7 +118,7 @@
 
 <div class="split-grid">
   <div class="card-clean p-4">
-    <div class="section-title">检索调试</div>
+    <div class="section-title">检索调试台</div>
     <form method="post" action="/platform/kbs/{{ kb.id }}/search">
       <div class="mb-3">
         <label class="form-label">问题</label>
@@ -118,15 +131,70 @@
       <button class="btn btn-primary" type="submit">执行检索</button>
     </form>
 
-    {% if search_result_json %}
+    {% if search_result %}
     <hr />
     <div class="section-title">检索结果</div>
-    <pre class="pretty-box">{{ search_result_json|safe }}</pre>
+
+    {% if search_result.query_variants %}
+    <div class="mb-3">
+      {% for qv in search_result.query_variants %}
+      <span class="variant-badge">{{ qv }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for hit in search_result.hits %}
+    <div class="result-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="result-title">Top {{ loop.index }} · {{ hit.asset_type }} / {{ hit.source_kind }}</div>
+        <span class="meta-chip">asset_id={{ hit.asset_id }}</span>
+      </div>
+
+      <div class="result-meta">
+        {% if hit.page_no %}
+        <span class="meta-chip">第 {{ hit.page_no }} 页</span>
+        {% endif %}
+        {% if hit.start_sec is not none and hit.start_sec >= 0 %}
+        <span class="meta-chip">时间 {{ hit.start_sec }} ~ {{ hit.end_sec }}</span>
+        {% endif %}
+      </div>
+
+      <div class="score-grid">
+        <div class="score-item">
+          <div class="score-label">final_score</div>
+          <div class="score-value">{{ "%.4f"|format(hit.final_score or 0) }}</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">dense_score</div>
+          <div class="score-value">{{ "%.4f"|format(hit.dense_score or 0) }}</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">lexical_score</div>
+          <div class="score-value">{{ "%.4f"|format(hit.lexical_score or 0) }}</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">rrf_score</div>
+          <div class="score-value">{{ "%.4f"|format(hit.rrf_score or 0) }}</div>
+        </div>
+      </div>
+
+      <div class="result-text">{{ hit.text }}</div>
+
+      <div class="result-actions">
+        {% if hit.object_key %}
+        <a class="btn btn-sm btn-outline-dark" target="_blank"
+           href="/platform/preview?bucket_name={{ hit.bucket_name }}&object_key={{ hit.object_key }}">
+          预览证据
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
     {% endif %}
   </div>
 
   <div class="card-clean p-4">
-    <div class="section-title">RAG 问答</div>
+    <div class="section-title">RAG 问答工作台</div>
     <form method="post" action="/platform/kbs/{{ kb.id }}/ask">
       <div class="mb-3">
         <label class="form-label">问题</label>
@@ -139,10 +207,49 @@
       <button class="btn btn-success" type="submit">执行问答</button>
     </form>
 
-    {% if ask_result_json %}
+    {% if ask_result %}
     <hr />
-    <div class="section-title">问答结果</div>
-    <pre class="pretty-box">{{ ask_result_json|safe }}</pre>
+    <div class="section-title">模型回答</div>
+
+    <div class="subtle-block mb-3">
+      <div class="fw-bold">使用模型</div>
+      <div>{{ ask_result.active_model_label or active_model.label }}</div>
+      <div class="code-muted mt-1">{{ ask_result.model_path }}</div>
+    </div>
+
+    <div class="answer-box">{{ ask_result.answer }}</div>
+
+    <div class="section-title">引用证据</div>
+    {% for c in ask_result.citations %}
+    <div class="citation-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div class="fw-bold">引用 [{{ c.rank }}]</div>
+        <div class="meta-chip">{{ c.asset_type }} / {{ c.source_kind }}</div>
+      </div>
+
+      <div class="result-meta">
+        <span class="meta-chip">asset_id={{ c.asset_id }}</span>
+        {% if c.page_no %}
+        <span class="meta-chip">第 {{ c.page_no }} 页</span>
+        {% endif %}
+        {% if c.start_sec is not none %}
+        <span class="meta-chip">时间 {{ c.start_sec }} ~ {{ c.end_sec }}</span>
+        {% endif %}
+        <span class="meta-chip">score={{ "%.4f"|format(c.score or 0) }}</span>
+      </div>
+
+      <div class="result-text">{{ c.text }}</div>
+
+      <div class="result-actions">
+        {% if c.object_key %}
+        <a class="btn btn-sm btn-outline-dark" target="_blank"
+           href="/platform/preview?bucket_name={{ c.bucket_name }}&object_key={{ c.object_key }}">
+          预览证据
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
     {% endif %}
   </div>
 </div>
