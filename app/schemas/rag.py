@@ -6,16 +6,19 @@ from pydantic import BaseModel, Field
 class RagContextRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
+    kb_id: Optional[str] = None
 
 
 class RagAskRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
+    kb_id: Optional[str] = None
 
 
 class CitationItem(BaseModel):
     rank: int
     chunk_id: str
+    kb_id: Optional[str] = None
     asset_id: str
     asset_type: str
     source_kind: str
@@ -31,6 +34,7 @@ class CitationItem(BaseModel):
 
 class RagContextResponse(BaseModel):
     query: str
+    kb_id: Optional[str] = None
     top_k: int
     citations: list[CitationItem]
     context: str
@@ -40,6 +44,7 @@ class RagContextResponse(BaseModel):
 
 class RagAskResponse(BaseModel):
     query: str
+    kb_id: Optional[str] = None
     top_k: int
     answer: str
     citations: list[CitationItem]

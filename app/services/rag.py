@@ -21,6 +21,7 @@ def build_citations(hits: list[dict]) -> list[dict]:
             {
                 "rank": idx,
                 "chunk_id": hit.get("chunk_id"),
+                "kb_id": hit.get("kb_id"),
                 "asset_id": hit.get("asset_id"),
                 "asset_type": hit.get("asset_type"),
                 "source_kind": hit.get("source_kind"),
@@ -30,7 +31,7 @@ def build_citations(hits: list[dict]) -> list[dict]:
                 "end_sec": _normalize_time(hit.get("end_sec")),
                 "bucket_name": hit.get("bucket_name") or None,
                 "object_key": hit.get("object_key") or None,
-                "score": float(hit.get("score", 0.0)),
+                "score": float(hit.get("final_score", hit.get("score", 0.0))),
                 "text": hit.get("text", ""),
             }
         )
@@ -87,14 +88,15 @@ def build_prompts(query: str, citations: list[dict]) -> tuple[str, str]:
     return system_prompt, user_prompt
 
 
-def build_rag_context(query: str, top_k: int) -> dict:
-    result = retrieve(query=query, top_k=top_k)
+def build_rag_context(query: str, top_k: int, kb_id: str | None = None) -> dict:
+    result = retrieve(query=query, top_k=top_k, kb_id=kb_id)
     citations = build_citations(result["hits"])
     context = build_context(citations)
     system_prompt, user_prompt = build_prompts(query, citations)
 
     return {
         "query": query,
+        "kb_id": kb_id,
         "top_k": top_k,
         "citations": citations,
         "context": context,

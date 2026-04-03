@@ -41,14 +41,18 @@ def lexical_score(query: str, text: str) -> float:
     t_terms = set(extract_terms(text_norm))
 
     overlap = len(q_terms & t_terms) / max(len(q_terms), 1)
-
     phrase_bonus = 0.15 if query_norm in text_norm else 0.0
 
     return min(overlap + phrase_bonus, 1.0)
 
 
-def lexical_search(db: Session, query_variants: list[str], top_k: int) -> list[dict]:
-    rows = db.query(Chunk, Asset).join(Asset, Chunk.asset_id == Asset.id).all()
+def lexical_search(db: Session, query_variants: list[str], top_k: int, kb_id: str | None = None) -> list[dict]:
+    query = db.query(Chunk, Asset).join(Asset, Chunk.asset_id == Asset.id)
+
+    if kb_id:
+        query = query.filter(Asset.kb_id == kb_id)
+
+    rows = query.all()
 
     merged = {}
 
@@ -64,6 +68,7 @@ def lexical_search(db: Session, query_variants: list[str], top_k: int) -> list[d
             scored.append(
                 {
                     "chunk_id": chunk.id,
+                    "kb_id": asset.kb_id,
                     "asset_id": chunk.asset_id,
                     "asset_type": asset.asset_type,
                     "source_kind": chunk.source_kind or "",

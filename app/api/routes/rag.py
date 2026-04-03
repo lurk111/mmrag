@@ -17,6 +17,7 @@ def rag_context(payload: RagContextRequest):
     return build_rag_context(
         query=payload.query,
         top_k=payload.top_k,
+        kb_id=payload.kb_id,
     )
 
 
@@ -25,4 +26,5 @@ def rag_ask(payload: RagAskRequest):
     return ask_with_rag(
         query=payload.query,
         top_k=payload.top_k,
+        kb_id=payload.kb_id,
     )

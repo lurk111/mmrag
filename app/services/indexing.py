@@ -9,6 +9,7 @@ from app.services.milvus_store import ensure_chunks_collection, upsert_chunk_doc
 def _build_doc(chunk: Chunk, asset: Asset) -> dict:
     return {
         "chunk_id": chunk.id,
+        "kb_id": asset.kb_id,
         "asset_id": chunk.asset_id,
         "asset_type": asset.asset_type,
         "source_kind": chunk.source_kind or "",
@@ -22,11 +23,14 @@ def _build_doc(chunk: Chunk, asset: Asset) -> dict:
     }
 
 
-def index_chunks(db: Session, asset_id: str | None = None, batch_size: int = 16) -> dict:
+def index_chunks(db: Session, asset_id: str | None = None, kb_id: str | None = None, batch_size: int = 16) -> dict:
     query = db.query(Chunk, Asset).join(Asset, Chunk.asset_id == Asset.id)
 
     if asset_id:
         query = query.filter(Chunk.asset_id == asset_id)
+
+    if kb_id:
+        query = query.filter(Asset.kb_id == kb_id)
 
     rows = query.order_by(Chunk.created_at.asc()).all()
 
@@ -48,5 +52,6 @@ def index_chunks(db: Session, asset_id: str | None = None, batch_size: int = 16)
     return {
         "ok": True,
         "asset_id": asset_id,
+        "kb_id": kb_id,
         "chunks_indexed": total,
     }

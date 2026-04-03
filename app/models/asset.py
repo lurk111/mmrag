@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import BigInteger, DateTime, String, Text, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -17,6 +17,13 @@ class Asset(Base):
         String(36),
         primary_key=True,
         default=lambda: str(uuid.uuid4()),
+    )
+
+    kb_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("knowledge_bases.id", ondelete="SET NULL"),
+        nullable=False,
+        index=True,
     )
 
     original_filename: Mapped[str] = mapped_column(String(512), nullable=False)
@@ -44,6 +51,8 @@ class Asset(Base):
         onupdate=func.now(),
         nullable=False,
     )
+
+    kb: Mapped["KnowledgeBase"] = relationship(back_populates="assets")
 
     ingest_jobs: Mapped[list["IngestJob"]] = relationship(
         back_populates="asset",

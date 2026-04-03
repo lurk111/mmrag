@@ -7,7 +7,7 @@ from app.services.query_rewrite import build_query_variants
 from app.services.rerank import rerank_hits
 
 
-def retrieve(query: str, top_k: int | None = None) -> dict:
+def retrieve(query: str, top_k: int | None = None, kb_id: str | None = None) -> dict:
     top_k = top_k or settings.retrieval_top_k
     dense_candidate_k = max(top_k * 4, settings.hybrid_dense_candidate_k)
     lexical_candidate_k = max(top_k * 4, settings.hybrid_lexical_candidate_k)
@@ -17,10 +17,10 @@ def retrieve(query: str, top_k: int | None = None) -> dict:
 
     merged = {}
 
-    # 1) dense retrieval from Milvus
+    # dense retrieval
     for q in query_variants:
         query_vector = embedder.encode([q], is_query=True)[0]
-        hits = search_chunks(query_vector, top_k=dense_candidate_k)
+        hits = search_chunks(query_vector, top_k=dense_candidate_k, kb_id=kb_id)
 
         for rank, hit in enumerate(hits, start=1):
             chunk_id = hit["chunk_id"]
@@ -43,13 +43,14 @@ def retrieve(query: str, top_k: int | None = None) -> dict:
                 for k, v in hit.items():
                     merged[chunk_id][k] = v
 
-    # 2) lexical retrieval from PostgreSQL
+    # lexical retrieval
     db = SessionLocal()
     try:
         lexical_hits = lexical_search(
             db=db,
             query_variants=query_variants,
             top_k=lexical_candidate_k,
+            kb_id=kb_id,
         )
     finally:
         db.close()
@@ -101,6 +102,7 @@ def retrieve(query: str, top_k: int | None = None) -> dict:
 
     return {
         "query": query,
+        "kb_id": kb_id,
         "query_variants": query_variants,
         "top_k": top_k,
         "hits": reranked_hits,

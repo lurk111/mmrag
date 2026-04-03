@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 class AssetRead(BaseModel):
     id: str
+    kb_id: str
     original_filename: str
     content_type: Optional[str] = None
     asset_type: str

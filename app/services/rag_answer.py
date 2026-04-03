@@ -3,10 +3,10 @@ from app.services.qwen_client import generate_with_qwen
 from app.services.rag import build_rag_context
 
 
-def ask_with_rag(query: str, top_k: int | None = None) -> dict:
+def ask_with_rag(query: str, top_k: int | None = None, kb_id: str | None = None) -> dict:
     top_k = top_k or settings.rag_ask_top_k
 
-    rag_bundle = build_rag_context(query=query, top_k=top_k)
+    rag_bundle = build_rag_context(query=query, top_k=top_k, kb_id=kb_id)
     llm_result = generate_with_qwen(
         system_prompt=rag_bundle["system_prompt"],
         user_prompt=rag_bundle["user_prompt"],
@@ -14,6 +14,7 @@ def ask_with_rag(query: str, top_k: int | None = None) -> dict:
 
     return {
         "query": query,
+        "kb_id": kb_id,
         "top_k": top_k,
         "answer": llm_result["answer"],
         "citations": rag_bundle["citations"],

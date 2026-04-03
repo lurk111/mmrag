@@ -8,7 +8,6 @@ from pymilvus import (
 )
 
 from app.core.config import settings
-from app.services.embedding import get_embedder
 
 MILVUS_ALIAS = "default"
 
@@ -21,7 +20,6 @@ def connect_milvus():
             token=settings.milvus_token or None,
         )
     except Exception:
-        # 如果已经连上，重复连接通常不影响；这里不额外抛错
         pass
 
 
@@ -36,11 +34,11 @@ def ensure_chunks_collection(drop_old: bool = False) -> Collection:
     if utility.has_collection(name, using=MILVUS_ALIAS):
         collection = Collection(name=name, using=MILVUS_ALIAS)
     else:
-        embedder = get_embedder()
-        dim = embedder.dim
+        dim = settings.embedding_dim
 
         fields = [
             FieldSchema(name="chunk_id", dtype=DataType.VARCHAR, is_primary=True, auto_id=False, max_length=36),
+            FieldSchema(name="kb_id", dtype=DataType.VARCHAR, max_length=36),
             FieldSchema(name="asset_id", dtype=DataType.VARCHAR, max_length=36),
             FieldSchema(name="asset_type", dtype=DataType.VARCHAR, max_length=32),
             FieldSchema(name="source_kind", dtype=DataType.VARCHAR, max_length=64),
@@ -78,6 +76,7 @@ def upsert_chunk_documents(docs: list[dict]):
 
     data = [
         [d["chunk_id"] for d in docs],
+        [d["kb_id"] for d in docs],
         [d["asset_id"] for d in docs],
         [d["asset_type"] for d in docs],
         [d["source_kind"] for d in docs],
@@ -96,15 +95,16 @@ def upsert_chunk_documents(docs: list[dict]):
     return len(docs)
 
 
-def search_chunks(query_vector: list[float], top_k: int):
+def search_chunks(query_vector: list[float], top_k: int, kb_id: str | None = None):
     collection = ensure_chunks_collection()
 
-    results = collection.search(
+    search_kwargs = dict(
         data=[query_vector],
         anns_field="vector",
         param={"metric_type": "COSINE", "params": {"ef": settings.milvus_search_ef}},
         limit=top_k,
         output_fields=[
+            "kb_id",
             "asset_id",
             "asset_type",
             "source_kind",
@@ -118,12 +118,18 @@ def search_chunks(query_vector: list[float], top_k: int):
         ],
     )
 
+    if kb_id:
+        search_kwargs["expr"] = f'kb_id == "{kb_id}"'
+
+    results = collection.search(**search_kwargs)
+
     hits = []
     for hit in results[0]:
         entity = hit.entity
         hits.append(
             {
                 "chunk_id": hit.id,
+                "kb_id": entity.get("kb_id"),
                 "score": float(hit.score),
                 "asset_id": entity.get("asset_id"),
                 "asset_type": entity.get("asset_type"),
