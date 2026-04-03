@@ -1,0 +1,44 @@
+{
+  "splits": {
+    "train": {
+      "count": 21,
+      "source_counter": {
+        "multimodal_seed": 9,
+        "grounded_seed": 12
+      },
+      "task_counter": {
+        "multimodal_vl_qa": 9,
+        "grounded_qa": 12
+      },
+      "multimodal_count": 9,
+      "text_only_count": 12
+    },
+    "val": {
+      "count": 3,
+      "source_counter": {
+        "grounded_seed": 2,
+        "multimodal_seed": 1
+      },
+      "task_counter": {
+        "grounded_qa": 2,
+        "multimodal_vl_qa": 1
+      },
+      "multimodal_count": 1,
+      "text_only_count": 2
+    },
+    "test": {
+      "count": 5,
+      "source_counter": {
+        "multimodal_seed": 3,
+        "grounded_seed": 2
+      },
+      "task_counter": {
+        "multimodal_vl_qa": 3,
+        "grounded_qa": 2
+      },
+      "multimodal_count": 3,
+      "text_only_count": 2
+    }
+  },
+  "total_samples": 29
+}
