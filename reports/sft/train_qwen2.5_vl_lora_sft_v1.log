@@ -1,0 +1,68 @@
+/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/transformers/utils/hub.py:105: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+Loaded train dataset: 21 samples
+Loaded eval dataset: 3 samples
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  8.01it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 12.21it/s]
+No label_names provided for model class `PeftModelForCausalLM`. Since `PeftModel` hides base models input arguments, if label_names is not given, label_names can't be set automatically within `Trainer`. Note that empty label_names list will be used instead.
+trainable params: 18,576,384 || all params: 3,773,199,360 || trainable%: 0.4923
+  0%|          | 0/30 [00:00<?, ?it/s]/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/torch/utils/checkpoint.py:61: UserWarning: None of the inputs have requires_grad=True. Gradients will be None
+  warnings.warn(
+  3%|▎         | 1/30 [00:01<00:52,  1.83s/it]                                                3%|▎         | 1/30 [00:01<00:52,  1.83s/it]  7%|▋         | 2/30 [00:03<00:45,  1.61s/it]                                                7%|▋         | 2/30 [00:03<00:45,  1.61s/it] 10%|█         | 3/30 [00:03<00:30,  1.12s/it]                                               10%|█         | 3/30 [00:03<00:30,  1.12s/it] 13%|█▎        | 4/30 [00:04<00:25,  1.03it/s]                                               13%|█▎        | 4/30 [00:04<00:25,  1.03it/s] 17%|█▋        | 5/30 [00:05<00:26,  1.06s/it]                                               17%|█▋        | 5/30 [00:05<00:26,  1.06s/it] 20%|██        | 6/30 [00:08<00:40,  1.69s/it]                                               20%|██        | 6/30 [00:08<00:40,  1.69s/it] 23%|██▎       | 7/30 [00:12<00:51,  2.25s/it]                                               23%|██▎       | 7/30 [00:12<00:51,  2.25s/it] 27%|██▋       | 8/30 [00:12<00:39,  1.80s/it]                                               27%|██▋       | 8/30 [00:12<00:39,  1.80s/it] 30%|███       | 9/30 [00:16<00:49,  2.36s/it]                                               30%|███       | 9/30 [00:16<00:49,  2.36s/it] 33%|███▎      | 10/30 [00:19<00:49,  2.46s/it]                                                33%|███▎      | 10/30 [00:19<00:49,  2.46s/it]{'loss': 0.5436, 'grad_norm': 1.908828854560852, 'learning_rate': 5e-05, 'epoch': 0.1}
+{'loss': 0.577, 'grad_norm': 1.8188109397888184, 'learning_rate': 4.8333333333333334e-05, 'epoch': 0.19}
+{'loss': 0.4309, 'grad_norm': 1.9267534017562866, 'learning_rate': 4.666666666666667e-05, 'epoch': 0.29}
+{'loss': 0.617, 'grad_norm': 1.6909308433532715, 'learning_rate': 4.5e-05, 'epoch': 0.38}
+{'loss': 0.6732, 'grad_norm': 1.941189169883728, 'learning_rate': 4.3333333333333334e-05, 'epoch': 0.48}
+{'loss': 0.6047, 'grad_norm': 2.0974655151367188, 'learning_rate': 4.166666666666667e-05, 'epoch': 0.57}
+{'loss': 0.8823, 'grad_norm': 3.144787549972534, 'learning_rate': 4e-05, 'epoch': 0.67}
+{'loss': 0.2564, 'grad_norm': 1.753831386566162, 'learning_rate': 3.8333333333333334e-05, 'epoch': 0.76}
+{'loss': 0.2537, 'grad_norm': 1.195967435836792, 'learning_rate': 3.6666666666666666e-05, 'epoch': 0.86}
+{'loss': 0.8562, 'grad_norm': 1.5720233917236328, 'learning_rate': 3.5e-05, 'epoch': 0.95}
+
+  0%|          | 0/3 [00:00<?, ?it/s][A
+ 67%|██████▋   | 2/3 [00:00<00:00,  3.76it/s][A
+100%|██████████| 3/3 [00:01<00:00,  1.53it/s][A                                               
+                                             [A 33%|███▎      | 10/30 [00:21<00:49,  2.46s/it]
+100%|██████████| 3/3 [00:01<00:00,  1.53it/s][A
+                                             [A 37%|███▋      | 11/30 [00:21<00:46,  2.42s/it]                                                37%|███▋      | 11/30 [00:21<00:46,  2.42s/it]/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/torch/utils/checkpoint.py:61: UserWarning: None of the inputs have requires_grad=True. Gradients will be None
+  warnings.warn(
+ 40%|████      | 12/30 [00:26<00:56,  3.13s/it]                                                40%|████      | 12/30 [00:26<00:56,  3.13s/it] 43%|████▎     | 13/30 [00:26<00:40,  2.37s/it]                                                43%|████▎     | 13/30 [00:26<00:40,  2.37s/it] 47%|████▋     | 14/30 [00:29<00:37,  2.34s/it]                                                47%|████▋     | 14/30 [00:29<00:37,  2.34s/it] 50%|█████     | 15/30 [00:30<00:29,  1.99s/it]                                                50%|█████     | 15/30 [00:30<00:29,  1.99s/it] 53%|█████▎    | 16/30 [00:31<00:23,  1.65s/it]                                                53%|█████▎    | 16/30 [00:31<00:23,  1.65s/it] 57%|█████▋    | 17/30 [00:33<00:23,  1.80s/it]                                                57%|█████▋    | 17/30 [00:33<00:23,  1.80s/it] 60%|██████    | 18/30 [00:33<00:17,  1.45s/it]                                                60%|██████    | 18/30 [00:33<00:17,  1.45s/it] 63%|██████▎   | 19/30 [00:35<00:15,  1.37s/it]                                                63%|██████▎   | 19/30 [00:35<00:15,  1.37s/it] 67%|██████▋   | 20/30 [00:35<00:11,  1.15s/it]                                                67%|██████▋   | 20/30 [00:35<00:11,  1.15s/it]{'eval_loss': 0.46675634384155273, 'eval_runtime': 1.8585, 'eval_samples_per_second': 1.614, 'eval_steps_per_second': 1.614, 'epoch': 0.95}
+{'loss': 0.4003, 'grad_norm': 1.0387423038482666, 'learning_rate': 3.3333333333333335e-05, 'epoch': 1.0}
+{'loss': 1.283, 'grad_norm': 2.840634822845459, 'learning_rate': 3.1666666666666666e-05, 'epoch': 1.1}
+{'loss': 0.3669, 'grad_norm': 1.2557413578033447, 'learning_rate': 3e-05, 'epoch': 1.19}
+{'loss': 0.4034, 'grad_norm': 1.6189502477645874, 'learning_rate': 2.8333333333333335e-05, 'epoch': 1.29}
+{'loss': 0.3232, 'grad_norm': 1.7126351594924927, 'learning_rate': 2.6666666666666667e-05, 'epoch': 1.38}
+{'loss': 0.4377, 'grad_norm': 1.6579233407974243, 'learning_rate': 2.5e-05, 'epoch': 1.48}
+{'loss': 0.1735, 'grad_norm': 1.340516209602356, 'learning_rate': 2.3333333333333336e-05, 'epoch': 1.57}
+{'loss': 0.5303, 'grad_norm': 1.414681077003479, 'learning_rate': 2.1666666666666667e-05, 'epoch': 1.67}
+{'loss': 0.2638, 'grad_norm': 1.337121605873108, 'learning_rate': 2e-05, 'epoch': 1.76}
+{'loss': 0.4653, 'grad_norm': 1.6473498344421387, 'learning_rate': 1.8333333333333333e-05, 'epoch': 1.86}
+
+  0%|          | 0/3 [00:00<?, ?it/s][A
+ 67%|██████▋   | 2/3 [00:00<00:00,  4.57it/s][A
+100%|██████████| 3/3 [00:01<00:00,  1.59it/s][A                                               
+                                             [A 67%|██████▋   | 20/30 [00:37<00:11,  1.15s/it]
+100%|██████████| 3/3 [00:01<00:00,  1.59it/s][A
+                                             [A/root/miniconda3/envs/qwenserve/lib/python3.10/site-packages/torch/utils/checkpoint.py:61: UserWarning: None of the inputs have requires_grad=True. Gradients will be None
+  warnings.warn(
+ 70%|███████   | 21/30 [00:39<00:17,  1.91s/it]                                                70%|███████   | 21/30 [00:39<00:17,  1.91s/it] 73%|███████▎  | 22/30 [00:41<00:15,  1.91s/it]                                                73%|███████▎  | 22/30 [00:41<00:15,  1.91s/it] 77%|███████▋  | 23/30 [00:41<00:10,  1.47s/it]                                                77%|███████▋  | 23/30 [00:41<00:10,  1.47s/it] 80%|████████  | 24/30 [00:42<00:06,  1.15s/it]                                                80%|████████  | 24/30 [00:42<00:06,  1.15s/it] 83%|████████▎ | 25/30 [00:42<00:04,  1.07it/s]                                                83%|████████▎ | 25/30 [00:42<00:04,  1.07it/s] 87%|████████▋ | 26/30 [00:45<00:05,  1.48s/it]                                                87%|████████▋ | 26/30 [00:45<00:05,  1.48s/it] 90%|█████████ | 27/30 [00:47<00:05,  1.68s/it]                                                90%|█████████ | 27/30 [00:47<00:05,  1.68s/it] 93%|█████████▎| 28/30 [00:48<00:02,  1.33s/it]                                                93%|█████████▎| 28/30 [00:48<00:02,  1.33s/it] 97%|█████████▋| 29/30 [00:49<00:01,  1.47s/it]                                                97%|█████████▋| 29/30 [00:49<00:01,  1.47s/it]100%|██████████| 30/30 [00:52<00:00,  1.94s/it]                                               100%|██████████| 30/30 [00:52<00:00,  1.94s/it]{'eval_loss': 0.34465160965919495, 'eval_runtime': 1.7642, 'eval_samples_per_second': 1.7, 'eval_steps_per_second': 1.7, 'epoch': 1.86}
+{'loss': 0.2616, 'grad_norm': 1.0999014377593994, 'learning_rate': 1.6666666666666667e-05, 'epoch': 1.95}
+{'loss': 0.1525, 'grad_norm': 1.5267081260681152, 'learning_rate': 1.5e-05, 'epoch': 2.0}
+{'loss': 0.2944, 'grad_norm': 1.1400163173675537, 'learning_rate': 1.3333333333333333e-05, 'epoch': 2.1}
+{'loss': 0.4232, 'grad_norm': 1.8794125318527222, 'learning_rate': 1.1666666666666668e-05, 'epoch': 2.19}
+{'loss': 0.1626, 'grad_norm': 1.4296776056289673, 'learning_rate': 1e-05, 'epoch': 2.29}
+{'loss': 0.9219, 'grad_norm': 1.7538526058197021, 'learning_rate': 8.333333333333334e-06, 'epoch': 2.38}
+{'loss': 0.3721, 'grad_norm': 1.4731414318084717, 'learning_rate': 6.666666666666667e-06, 'epoch': 2.48}
+{'loss': 0.4452, 'grad_norm': 1.752370834350586, 'learning_rate': 5e-06, 'epoch': 2.57}
+{'loss': 0.3439, 'grad_norm': 1.2495336532592773, 'learning_rate': 3.3333333333333333e-06, 'epoch': 2.67}
+{'loss': 0.2554, 'grad_norm': 1.9378914833068848, 'learning_rate': 1.6666666666666667e-06, 'epoch': 2.76}
+
+  0%|          | 0/3 [00:00<?, ?it/s][A
+ 67%|██████▋   | 2/3 [00:00<00:00,  3.93it/s][A
+100%|██████████| 3/3 [00:01<00:00,  1.54it/s][A                                               
+                                             [A100%|██████████| 30/30 [00:54<00:00,  1.94s/it]
+100%|██████████| 3/3 [00:01<00:00,  1.54it/s][A
+                                             [A                                               100%|██████████| 30/30 [00:55<00:00,  1.94s/it]100%|██████████| 30/30 [00:55<00:00,  1.83s/it]
+{'eval_loss': 0.31185847520828247, 'eval_runtime': 1.8369, 'eval_samples_per_second': 1.633, 'eval_steps_per_second': 1.633, 'epoch': 2.76}
+{'train_runtime': 55.051, 'train_samples_per_second': 1.09, 'train_steps_per_second': 0.545, 'train_loss': 0.46584655791521073, 'epoch': 2.76}
+Smoke SFT training finished. Output saved to: outputs/sft/qwen2.5-vl-3b-lora-sft-v1
