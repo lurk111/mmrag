@@ -13,10 +13,31 @@ def _normalize_time(value: float | None) -> float | None:
     return float(value)
 
 
+def deduplicate_hits(hits: list[dict]) -> list[dict]:
+    seen = set()
+    deduped = []
+
+    for hit in hits:
+        key = (
+            hit.get("asset_id"),
+            hit.get("page_no"),
+            hit.get("start_sec"),
+            (hit.get("text") or "").strip(),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(hit)
+
+    return deduped
+
+
 def build_citations(hits: list[dict]) -> list[dict]:
     citations = []
 
-    for idx, hit in enumerate(hits, start=1):
+    deduped_hits = deduplicate_hits(hits)
+
+    for idx, hit in enumerate(deduped_hits, start=1):
         citations.append(
             {
                 "rank": idx,
@@ -88,11 +109,25 @@ def build_prompts(query: str, citations: list[dict]) -> tuple[str, str]:
     return system_prompt, user_prompt
 
 
+def build_reasoning_summary(query: str, citations: list[dict], retrieval_result: dict) -> dict:
+    primary = citations[0] if citations else None
+    return {
+        "query": query,
+        "focus_asset_id": retrieval_result.get("focus_asset_id"),
+        "hit_count": len(citations),
+        "primary_asset_type": primary.get("asset_type") if primary else None,
+        "primary_source_kind": primary.get("source_kind") if primary else None,
+        "primary_page_no": primary.get("page_no") if primary else None,
+        "primary_start_sec": primary.get("start_sec") if primary else None,
+    }
+
+
 def build_rag_context(query: str, top_k: int, kb_id: str | None = None) -> dict:
-    result = retrieve(query=query, top_k=top_k, kb_id=kb_id)
-    citations = build_citations(result["hits"])
+    retrieval_result = retrieve(query=query, top_k=top_k, kb_id=kb_id)
+    citations = build_citations(retrieval_result["hits"])
     context = build_context(citations)
     system_prompt, user_prompt = build_prompts(query, citations)
+    reasoning_summary = build_reasoning_summary(query, citations, retrieval_result)
 
     return {
         "query": query,
@@ -102,4 +137,7 @@ def build_rag_context(query: str, top_k: int, kb_id: str | None = None) -> dict:
         "context": context,
         "system_prompt": system_prompt,
         "user_prompt": user_prompt,
+        "query_variants": retrieval_result.get("query_variants", []),
+        "focus_asset_id": retrieval_result.get("focus_asset_id"),
+        "reasoning_summary": reasoning_summary,
     }

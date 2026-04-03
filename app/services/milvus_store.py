@@ -95,7 +95,7 @@ def upsert_chunk_documents(docs: list[dict]):
     return len(docs)
 
 
-def search_chunks(query_vector: list[float], top_k: int, kb_id: str | None = None):
+def search_chunks(query_vector: list[float], top_k: int, kb_id: str | None = None, asset_id: str | None = None):
     collection = ensure_chunks_collection()
 
     search_kwargs = dict(
@@ -118,8 +118,14 @@ def search_chunks(query_vector: list[float], top_k: int, kb_id: str | None = Non
         ],
     )
 
+    exprs = []
     if kb_id:
-        search_kwargs["expr"] = f'kb_id == "{kb_id}"'
+        exprs.append(f'kb_id == "{kb_id}"')
+    if asset_id:
+        exprs.append(f'asset_id == "{asset_id}"')
+
+    if exprs:
+        search_kwargs["expr"] = " and ".join(exprs)
 
     results = collection.search(**search_kwargs)
 

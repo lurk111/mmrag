@@ -352,9 +352,22 @@ async function askNow() {
   }
 
   const data = JSON.parse(text);
+  const rs = data.reasoning_summary || {};
+  const summaryHtml = `
+    <div class="subtle-block mb-3">
+      <div class="fw-bold mb-2">回答依据说明</div>
+      <div class="small">当前模型：${escapeHtml(data.active_model_label || "")}</div>
+      <div class="small">命中证据数：${escapeHtml(String(rs.hit_count || 0))}</div>
+      <div class="small">主证据类型：${escapeHtml(rs.primary_asset_type || "-")} / ${escapeHtml(rs.primary_source_kind || "-")}</div>
+      <div class="small">主证据页码：${escapeHtml(String(rs.primary_page_no || "-"))}</div>
+      <div class="small">聚焦资产：${escapeHtml(rs.focus_asset_id || "无")}</div>
+    </div>
+  `;
+
   chat.innerHTML += `
     <div class="mb-4">
       <div><strong>助手：</strong></div>
+      ${summaryHtml}
       <div class="answer-box mt-2">${escapeHtml(data.answer)}</div>
       <div class="small text-muted">模型：${escapeHtml(data.active_model_label || "")}</div>
     </div>

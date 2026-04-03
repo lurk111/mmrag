@@ -1,10 +1,61 @@
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.models.asset import Asset
 from app.services.embedding import get_embedder
 from app.services.lexical_search import lexical_search
 from app.services.milvus_store import search_chunks
 from app.services.query_rewrite import build_query_variants
 from app.services.rerank import rerank_hits
+
+
+def infer_focus_asset_id(query: str, kb_id: str | None = None) -> str | None:
+    """
+    如果 query 明显命中某个 PDF/文档文件名或内容关键词，
+    则优先把检索限定到该 asset_id。
+    """
+    q = (query or "").strip().lower()
+    if not q:
+        return None
+
+    db = SessionLocal()
+    try:
+        query_obj = db.query(Asset)
+        if kb_id:
+            query_obj = query_obj.filter(Asset.kb_id == kb_id)
+
+        assets = query_obj.order_by(Asset.created_at.desc()).all()
+
+        candidate_scores = []
+        for a in assets:
+            name = (a.original_filename or "").lower()
+            cat = (a.source_category or "").lower()
+            score = 0.0
+
+            if a.asset_type == "pdf":
+                score += 0.2
+            if cat in {"manual", "tech_doc"}:
+                score += 0.2
+
+            for token in ["chirpstack", "manual", "说明书", "文档", "v4", "pdf"]:
+                if token in q and token in name:
+                    score += 0.5
+
+            if any(k in q for k in ["端口", "默认端口", "账号", "密码", "网关", "配置", "登录", "服务器"]):
+                if a.asset_type == "pdf":
+                    score += 0.2
+                if cat in {"manual", "tech_doc"}:
+                    score += 0.2
+
+            if score > 0:
+                candidate_scores.append((score, a.id))
+
+        if candidate_scores:
+            candidate_scores.sort(key=lambda x: x[0], reverse=True)
+            return candidate_scores[0][1]
+
+        return None
+    finally:
+        db.close()
 
 
 def retrieve(query: str, top_k: int | None = None, kb_id: str | None = None) -> dict:
@@ -15,12 +66,20 @@ def retrieve(query: str, top_k: int | None = None, kb_id: str | None = None) -> 
     query_variants = build_query_variants(query)
     embedder = get_embedder()
 
+    # 文档聚焦
+    focus_asset_id = infer_focus_asset_id(query=query, kb_id=kb_id)
+
     merged = {}
 
     # dense retrieval
     for q in query_variants:
         query_vector = embedder.encode([q], is_query=True)[0]
-        hits = search_chunks(query_vector, top_k=dense_candidate_k, kb_id=kb_id)
+        hits = search_chunks(
+            query_vector,
+            top_k=dense_candidate_k,
+            kb_id=kb_id,
+            asset_id=focus_asset_id,
+        )
 
         for rank, hit in enumerate(hits, start=1):
             chunk_id = hit["chunk_id"]
@@ -51,6 +110,7 @@ def retrieve(query: str, top_k: int | None = None, kb_id: str | None = None) -> 
             query_variants=query_variants,
             top_k=lexical_candidate_k,
             kb_id=kb_id,
+            asset_id=focus_asset_id,
         )
     finally:
         db.close()
@@ -103,6 +163,7 @@ def retrieve(query: str, top_k: int | None = None, kb_id: str | None = None) -> 
     return {
         "query": query,
         "kb_id": kb_id,
+        "focus_asset_id": focus_asset_id,
         "query_variants": query_variants,
         "top_k": top_k,
         "hits": reranked_hits,

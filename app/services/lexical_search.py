@@ -46,11 +46,14 @@ def lexical_score(query: str, text: str) -> float:
     return min(overlap + phrase_bonus, 1.0)
 
 
-def lexical_search(db: Session, query_variants: list[str], top_k: int, kb_id: str | None = None) -> list[dict]:
+def lexical_search(db: Session, query_variants: list[str], top_k: int, kb_id: str | None = None, asset_id: str | None = None) -> list[dict]:
     query = db.query(Chunk, Asset).join(Asset, Chunk.asset_id == Asset.id)
 
     if kb_id:
         query = query.filter(Asset.kb_id == kb_id)
+
+    if asset_id:
+        query = query.filter(Asset.id == asset_id)
 
     rows = query.all()
 
