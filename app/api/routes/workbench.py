@@ -62,6 +62,7 @@ def get_kb_status_data(db: Session, kb_id: str):
         for a in assets[:8]
     ]
 
+    # 关键修复：只要已有 indexed 资产并且 chunk_count > 0，就允许问答
     is_ready = indexed_count > 0 and chunk_count > 0
 
     if asset_count == 0:
@@ -126,6 +127,12 @@ def workbench_set_active_model(payload: dict):
 @router.get("/workbench/kbs", response_model=list[KnowledgeBaseRead])
 def workbench_list_kbs(db: Session = Depends(get_db)):
     return db.query(KnowledgeBase).order_by(KnowledgeBase.created_at.asc()).all()
+
+
+@router.get("/workbench/kbs-with-status")
+def workbench_kbs_with_status(db: Session = Depends(get_db)):
+    kbs = db.query(KnowledgeBase).order_by(KnowledgeBase.created_at.asc()).all()
+    return [get_kb_status_data(db, kb.id) for kb in kbs]
 
 
 @router.post("/workbench/kbs", response_model=KnowledgeBaseRead)
@@ -202,6 +209,8 @@ async def upload_and_ingest(
         "ok": True,
         "kb_id": kb_id,
         "asset_id": asset.id,
+        "asset_type": asset.asset_type,
+        "filename": asset.original_filename,
         "process_result": process_result,
         "index_result": index_result,
         "kb_status": get_kb_status_data(db, kb_id),
@@ -218,7 +227,6 @@ def delete_asset_from_workbench(asset_id: str, db: Session = Depends(get_db)):
     bucket_name = asset.bucket_name
     object_key = asset.object_key
 
-    # 先删对象存储里的原始文件（失败也不阻塞数据库删除）
     try:
         s3 = get_s3_client()
         if bucket_name and object_key:

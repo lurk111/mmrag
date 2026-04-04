@@ -11,7 +11,7 @@ from app.services.processors.audio_processor import process_audio
 from app.services.processors.image_processor import process_image
 from app.services.processors.pdf_processor import process_pdf
 from app.services.processors.video_processor import process_video
-
+from app.services.processors.text_processor import process_text
 
 def _clear_old_results(asset_id: str, db: Session):
     db.query(Chunk).filter(Chunk.asset_id == asset_id).delete(synchronize_session=False)
@@ -56,6 +56,8 @@ def run_ingest(asset_id: str, db: Session) -> dict:
             result = process_audio(asset, db)
         elif asset.asset_type == "video":
             result = process_video(asset, db)
+        elif asset.asset_type == "text":
+            result = process_text(asset, db)
         else:
             raise ValueError(f"asset_type '{asset.asset_type}' is not supported in current stage")
 

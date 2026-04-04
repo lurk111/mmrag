@@ -46,6 +46,10 @@ def guess_asset_type(filename: str, content_type: Optional[str]) -> str:
     if ct.startswith("audio/") or suffix in {".mp3", ".wav", ".m4a", ".aac", ".flac"}:
         return "audio"
 
+    # 新增：文本类文档
+    if ct in {"text/plain", "text/markdown", "text/x-markdown"} or suffix in {".txt", ".md", ".markdown"}:
+        return "text"
+
     return "other"
 
 

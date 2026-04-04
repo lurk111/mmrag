@@ -5,7 +5,7 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
       <div class="section-title mb-1">知识库问答工作台</div>
-      <div class="text-muted">选择模型、选择知识库、上传并入库、直接问答。</div>
+      <div class="text-muted">一个页面完成：选模型、选知识库、上传入库、问答。</div>
     </div>
     <div>
       <span class="top-badge" id="active-model-badge">当前模型：加载中...</span>
@@ -63,16 +63,23 @@
   <div class="col-lg-4">
     <div class="card-clean p-4 mb-4">
       <div class="section-title">上传并入库</div>
-      <div class="mb-3">
-        <label class="form-label">source_category</label>
-        <input class="form-control" id="source-category" placeholder="manual / poster / demo_video ..." />
+      <div class="small text-muted mb-3">
+        支持：PDF、图片、音频、视频、TXT、Markdown。<br>
+        说明：Markdown 会提取文字内容入库；若 Markdown 里引用本地图片，但未单独上传图片文件，则图片内容不会自动解析。
       </div>
+    
+      <div class="mb-3">
+        <label class="form-label">source_category（可选）</label>
+        <input class="form-control" id="source-category" placeholder="manual / poster / demo_video / tech_doc ..." />
+      </div>
+    
       <div class="mb-3">
         <label class="form-label">文件</label>
         <input class="form-control" type="file" id="upload-file" />
       </div>
+    
       <button class="btn btn-primary w-100" onclick="uploadAndIngest()">上传并入库</button>
-      <div class="small text-muted mt-2">此按钮会自动完成：上传 → 处理 → 索引。</div>
+      <div class="small text-muted mt-2">系统会自动完成：上传 → 处理 → 索引。</div>
     </div>
 
     <div class="card-clean p-4 mb-4">
@@ -97,6 +104,38 @@ function escapeHtml(text) {
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+}
+
+function buildSuggestions(filename, assetType, sourceCategory) {
+  const f = (filename || "").toLowerCase();
+  const cat = (sourceCategory || "").toLowerCase();
+  const suggestions = [];
+
+  if (f.includes("chirpstack")) {
+    suggestions.push("Chirpstack 默认端口是什么？");
+    suggestions.push("Chirpstack 登录账号密码是什么？");
+    suggestions.push("网关 WEB 界面的账号密码是什么？");
+  }
+
+  if (assetType === "pdf" || cat.includes("manual") || cat.includes("tech")) {
+    suggestions.push("这份文档的核心配置项是什么？");
+    suggestions.push("文档里提到的默认端口是什么？");
+  }
+
+  if (assetType === "image" || cat.includes("poster")) {
+    suggestions.push("海报中的地点是什么？");
+    suggestions.push("海报中的日期是什么？");
+  }
+
+  if (assetType === "video") {
+    suggestions.push("视频里展示了什么内容？");
+  }
+
+  if (assetType === "audio") {
+    suggestions.push("音频里说正在测试什么？");
+  }
+
+  return [...new Set(suggestions)].slice(0, 4);
 }
 
 async function loadConfig() {
@@ -142,7 +181,6 @@ async function loadConfig() {
     activeModelKey = data.active_model_key;
     document.getElementById("active-model-badge").innerText = `当前模型：${data.active_model_label}`;
 
-    // 重新拉模型卡片，保证 active 状态同步
     const modelRes2 = await fetch("/api/v1/workbench/models");
     modelCards = await modelRes2.json();
 
@@ -162,7 +200,7 @@ function updateModelDescription(modelKey) {
 }
 
 async function loadKbs() {
-  const res = await fetch("/api/v1/workbench/kbs");
+  const res = await fetch("/api/v1/workbench/kbs-with-status");
   const data = await res.json();
 
   const select = document.getElementById("kb-select");
@@ -170,13 +208,13 @@ async function loadKbs() {
 
   data.forEach(kb => {
     const opt = document.createElement("option");
-    opt.value = kb.id;
-    opt.textContent = `${kb.name}${kb.is_default ? "（默认）" : ""}`;
+    opt.value = kb.kb_id;
+    opt.textContent = `${kb.kb_name}${kb.is_ready ? "（ready）" : "（未就绪）"}`;
     select.appendChild(opt);
   });
 
   if (data.length > 0) {
-    currentKbId = data[0].id;
+    currentKbId = data[0].kb_id;
     select.value = currentKbId;
     select.onchange = async (e) => {
       currentKbId = e.target.value;
@@ -287,6 +325,19 @@ async function uploadAndIngest() {
 
   const data = JSON.parse(text);
   chat.innerHTML += `<div class="mb-3 text-success"><strong>系统：</strong> 上传并入库成功，asset_id=${escapeHtml(data.asset_id)}</div>`;
+
+  const suggestions = buildSuggestions(data.filename, data.asset_type, document.getElementById("source-category").value);
+  if (suggestions.length > 0) {
+    chat.innerHTML += `
+      <div class="mb-3">
+        <strong>系统：</strong> 你可以尝试问：
+        <ul>
+          ${suggestions.map(x => `<li>${escapeHtml(x)}</li>`).join("")}
+        </ul>
+      </div>
+    `;
+  }
+
   chat.scrollTop = chat.scrollHeight;
 
   fileInput.value = "";
@@ -353,6 +404,7 @@ async function askNow() {
 
   const data = JSON.parse(text);
   const rs = data.reasoning_summary || {};
+
   const summaryHtml = `
     <div class="subtle-block mb-3">
       <div class="fw-bold mb-2">回答依据说明</div>
